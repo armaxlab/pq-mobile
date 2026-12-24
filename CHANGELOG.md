@@ -6,6 +6,21 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-25
+
+Documentation only; the library code is the same as in 1.0.0.
+
+### Fixed
+- **The crate documentation claimed too much about timing.** It said that every
+  operation on secret material is constant-time. ML-DSA signing time varies by design, and
+  only ML-KEM encapsulation and decapsulation have been compared across secrets. The
+  crate pages, the trait requirements, `README.md` and `SECURITY.md` now say so, as
+  `docs/CONSTANT_TIME.md` already did for signing.
+
+### Changed
+- The docs.rs pages of both crates are their READMEs, with an example that runs as a
+  test, the sizes of every parameter set and links to the test evidence.
+
 ## [1.0.0] - 2026-12-25
 
 The ML-DSA and ML-KEM API is stable from this version on; see "Stability" in
@@ -264,6 +279,7 @@ First pre-release. Not audited; see `SECURITY.md` before using it.
 - `no_std` is verified by building for `thumbv7em-none-eabihf`, both bare and
   with both schemes enabled.
 
-[Unreleased]: https://github.com/armaxlab/pq-mobile/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/armaxlab/pq-mobile/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/armaxlab/pq-mobile/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/armaxlab/pq-mobile/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/armaxlab/pq-mobile/releases/tag/v0.1.0

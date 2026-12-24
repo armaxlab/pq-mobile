@@ -1,6 +1,6 @@
 [package]
 name = "pq-mobile-core"
-version = "1.0.0"
+version = "1.0.1"
 description = "ML-DSA (FIPS 204) and ML-KEM (FIPS 203) for mobile: one byte-oriented no_std API over the RustCrypto crates, each parameter set behind its own feature."
 edition.workspace = true
 license.workspace = true
@@ -27,6 +27,10 @@ rand_core = { version = "0.10", optional = true, default-features = false }
 # (and cannot) wipe the `Vec<u8>` secret keys handed back to the caller: those
 # are the caller's to clear. See SECURITY.md.
 zeroize = { version = "1.8", optional = true, default-features = false }
+
+[dev-dependencies]
+# For the README example, which runs as a doctest.
+getrandom = "0.4"
 
 [features]
 default = []
