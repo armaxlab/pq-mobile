@@ -13,10 +13,23 @@
 //! lattice arithmetic, so a caller who signs with one set should not carry the
 //! code for the others.
 //!
+//! | Scheme | Category | Public key | Secret key | Signature or ciphertext |
+//! |---|---|---:|---:|---:|
+//! | `MlDsa44Scheme` | 2 | 1312 B | 32 B | 2420 B |
+//! | `MlDsa65Scheme` | 3 | 1952 B | 32 B | 3309 B |
+//! | `MlDsa87Scheme` | 5 | 2592 B | 32 B | 4627 B |
+//! | `MlKem512Scheme` | 1 | 800 B | 64 B | 768 B |
+//! | `MlKem768Scheme` | 3 | 1184 B | 64 B | 1088 B |
+//! | `MlKem1024Scheme` | 5 | 1568 B | 64 B | 1568 B |
+//!
 //! Category 3 (ML-DSA-65, ML-KEM-768) is the default to reach for. The other
 //! sets exist because this library targets devices and policies the OS APIs do
 //! not cover: category 1 and 2 for the tightest size budgets, category 5 where
 //! a policy demands it.
+//!
+//! A secret key is the seed that FIPS 203 and 204 derive the pair from, not the
+//! expanded key. It is returned as a plain `Vec<u8>`, and clearing it is up to
+//! the caller. Shared secrets are 32 bytes for every ML-KEM set.
 //!
 //! With no features enabled the crate is the traits alone and pulls in no
 //! dependencies. Further schemes (SLH-DSA, Falcon) arrive behind their own
@@ -35,6 +48,19 @@
 //! - **No home-grown standardized primitives**: implementations follow
 //!   FIPS 203/204/205. Self-written NTT / Keccak-NEON must pass the same KATs.
 //! - `no_std` + `alloc`, so the core can run on constrained targets.
+//!
+//! ## Stability
+//!
+//! From 1.0 on this crate follows semantic versioning: names, signatures, feature
+//! flags and byte formats change only in a new major version. A minor release may
+//! add schemes, [`Error`] variants, trait methods with a default body, and raise
+//! the minimum Rust version. The `ml-dsa` and `ml-kem` crates underneath are not
+//! part of the public API.
+//!
+//! ## Review status
+//!
+//! Neither this crate nor the RustCrypto crates it wraps have been independently
+//! audited. `SECURITY.md` in the repository lists what has been tested.
 
 #![no_std]
 // This crate handles secret key material; it contains no `unsafe` and the
@@ -47,15 +73,15 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
-pub mod error;
-pub mod kem;
-pub mod rng;
-pub mod sig;
+mod error;
+mod kem;
+mod rng;
+mod sig;
 
 #[cfg(any(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
-pub mod mldsa;
+mod mldsa;
 #[cfg(any(feature = "mlkem-512", feature = "mlkem-768", feature = "mlkem-1024"))]
-pub mod mlkem;
+mod mlkem;
 
 pub use error::Error;
 pub use kem::KemScheme;
@@ -74,3 +100,8 @@ pub use mlkem::MlKem1024Scheme;
 pub use mlkem::MlKem512Scheme;
 #[cfg(feature = "mlkem-768")]
 pub use mlkem::MlKem768Scheme;
+
+// Compiles the README example.
+#[cfg(all(doctest, feature = "mldsa-65", feature = "mlkem-768"))]
+#[doc = include_str!("../README.md")]
+struct Readme;

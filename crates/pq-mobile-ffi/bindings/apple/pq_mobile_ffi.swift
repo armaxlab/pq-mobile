@@ -653,6 +653,9 @@ public func FfiConverterTypeKeyPair_lower(_ value: KeyPair) -> RustBuffer {
 
 /**
  * Errors surfaced across the FFI boundary.
+ *
+ * A later minor release may add a case, so give every `when` or `switch` over
+ * this type a default branch.
  */
 public enum PqError: Swift.Error {
 
@@ -667,17 +670,13 @@ public enum PqError: Swift.Error {
      */
     case ContextTooLong
     /**
-     * A key was malformed.
+     * A public key was malformed.
      */
     case InvalidKey
     /**
      * A signature was malformed.
      */
     case BadSignature
-    /**
-     * A ciphertext was malformed.
-     */
-    case BadCiphertext
     /**
      * Signing failed.
      */
@@ -710,10 +709,9 @@ public struct FfiConverterTypePqError: FfiConverterRustBuffer {
         case 2: return .ContextTooLong
         case 3: return .InvalidKey
         case 4: return .BadSignature
-        case 5: return .BadCiphertext
-        case 6: return .SigningFailed
-        case 7: return .Rng
-        case 8: return .Other
+        case 5: return .SigningFailed
+        case 6: return .Rng
+        case 7: return .Other
 
          default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -742,20 +740,16 @@ public struct FfiConverterTypePqError: FfiConverterRustBuffer {
             writeInt(&buf, Int32(4))
         
         
-        case .BadCiphertext:
+        case .SigningFailed:
             writeInt(&buf, Int32(5))
         
         
-        case .SigningFailed:
+        case .Rng:
             writeInt(&buf, Int32(6))
         
         
-        case .Rng:
-            writeInt(&buf, Int32(7))
-        
-        
         case .Other:
-            writeInt(&buf, Int32(8))
+            writeInt(&buf, Int32(7))
         
         }
     }

@@ -4,8 +4,11 @@ use core::fmt;
 
 /// Errors returned by signature and KEM operations.
 ///
-/// Verification/decapsulation failures are reported as errors rather than a
-/// boolean so a caller cannot accidentally ignore a `false` return.
+/// A signature that does not verify is an error rather than a `false`, so a
+/// caller cannot ignore it by accident. A ciphertext of the right length never
+/// is: ML-KEM answers one it did not produce with an unrelated shared secret.
+///
+/// New variants may be added in a minor release, hence `non_exhaustive`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
@@ -25,12 +28,8 @@ pub enum Error {
     },
     /// A public key was malformed.
     InvalidPublicKey,
-    /// A secret key was malformed.
-    InvalidSecretKey,
     /// A signature was malformed (not the same as "valid but wrong").
     MalformedSignature,
-    /// A ciphertext was malformed.
-    MalformedCiphertext,
     /// Signing failed (e.g. backend rejection sampling did not converge).
     SigningFailed,
     /// Signature verification completed and the signature did not verify.
@@ -49,9 +48,7 @@ impl fmt::Display for Error {
                 write!(f, "context too long: max {max} bytes, got {got}")
             }
             Error::InvalidPublicKey => f.write_str("invalid public key"),
-            Error::InvalidSecretKey => f.write_str("invalid secret key"),
             Error::MalformedSignature => f.write_str("malformed signature"),
-            Error::MalformedCiphertext => f.write_str("malformed ciphertext"),
             Error::SigningFailed => f.write_str("signing failed"),
             Error::VerificationFailed => f.write_str("signature verification failed"),
             Error::Rng => f.write_str("randomness source failed"),

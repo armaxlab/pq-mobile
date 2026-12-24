@@ -51,6 +51,11 @@ jobs:
       - name: Tests (core, std)
         run: cargo test -p pq-mobile-core --no-default-features --features std
 
+      # Builds both from the files that would be uploaded, so a missing file or
+      # version shows up here and not at release time.
+      - name: Crates can be published
+        run: cargo package -p pq-mobile-core -p pq-mobile-ffi
+
       # Each parameter set is meant to be individually droppable, which is only
       # true for as long as something builds the trimmed configurations. The
       # umbrella features are covered by the steps above; these are the ones a

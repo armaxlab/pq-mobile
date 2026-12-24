@@ -1,13 +1,20 @@
 [package]
 name = "pq-mobile-core"
-version = "0.1.0"
-description = "Post-quantum signatures and KEM core for mobile: no_std traits plus every parameter set of ML-DSA (FIPS 204) and ML-KEM (FIPS 203) behind feature flags, wrapping vetted RustCrypto crates."
+version = "1.0.0"
+description = "ML-DSA (FIPS 204) and ML-KEM (FIPS 203) for mobile: one byte-oriented no_std API over the RustCrypto crates, each parameter set behind its own feature."
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 authors.workspace = true
-publish = false
+readme = "README.md"
+keywords = ["post-quantum", "ml-dsa", "ml-kem", "fips204", "fips203"]
+categories = ["cryptography", "no-std"]
+# 3 MB of NIST vectors; they run from the repository.
+exclude = ["/tests"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [dependencies]
 # Vetted RustCrypto PQC implementations (pure Rust, no_std). Patched for
