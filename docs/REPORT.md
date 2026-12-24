@@ -253,6 +253,20 @@ a core from `adb`, so the scheduler may use either core type. Raw output:
   mapped / JNI-native path instead of JNA) is now on the roadmap; the
   arithmetic is no longer the bottleneck on Android.
 
+### 5.7 Apple A15, through the Swift bindings
+
+**Apple A15, iOS 27.0.1, arm64.** Taken with the sample app in `apple/Sample`, so
+unlike §5.1 these include the Swift/C boundary, and the app cannot choose its
+core. Lowest and highest median of three runs of 200 iterations, thermal state
+nominal. Raw output: [`docs/results/`](results/timing-apple-a15-2026-12-24.txt).
+
+| scheme | op | median (µs) |
+|---|---|---:|
+| ML-DSA-65 | keygen | 258.8–259.7 |
+| ML-DSA-65 | sign — hedged / deterministic | 395.6–401.2 / 342.6–399.2 |
+| ML-DSA-65 | verify | 105.7 |
+| ML-KEM-768 | keygen / encaps / decaps | 18.0–18.2 / 19.4–19.5 / 31.0 |
+
 ## 6. Security considerations, limitations, open questions
 
 Two kinds of limitation are listed here and should not be read as one. Some
@@ -310,16 +324,15 @@ under which each is considered closed.
   instrumented tests and the NIST vectors of §4 also pass there in 32-bit mode
   (`armeabi-v7a`). One phone is not a device matrix, and no 32-bit-only
   processor has been tried.
-- **Apple platforms are simulator-verified only.** Swift bindings, an
+- **Apple platforms are tested mostly on a simulator.** Swift bindings, an
   XCFramework built from the Rust `staticlib`, and a boundary test suite
   mirroring the Android one case for case (including the ACVP sigVer vectors)
   run in CI on an **x86_64** iOS Simulator — GitHub cannot currently allocate
-  arm64 macOS runners for this repository, so the `aarch64-apple-ios` slice an
-  iPhone would execute is compiled but never run. Nothing has run on a
-  physical iPhone, so
-  there are no Apple device timings in §5, and keys live in app memory rather
-  than the Secure Enclave. CI publishes an unsigned `.ipa` of the sample app
-  so a real-device run needs a phone and a free Apple ID, not a Mac.
+  arm64 macOS runners for this repository. The `aarch64-apple-ios` slice an
+  iPhone executes has run on one Apple A15 device, through the sample app:
+  ML-DSA-65 and ML-KEM-768 round trips, the ACVP sigVer vectors for ML-DSA-65,
+  and the timings of §5.7. The full Swift suite and the other parameter sets
+  have not run there. Keys live in app memory rather than the Secure Enclave.
 - **Conformance is not certification.** The ACVP vectors of §4 are replayed by
   this repository's own tests. No CAVP/CMVP validation has been done.
 - The benchmark is single-thread micro-timing, not a battery / thermal /

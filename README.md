@@ -18,13 +18,13 @@ sign and verify with NIST post-quantum schemes.
 > ML-DSA signature-verification vectors, replayed for **all six parameter
 > sets**) on top of the upstream crates' own KATs.
 > Swift bindings and an XCFramework for Apple platforms are built and tested on
-> an iOS Simulator; a physical-iPhone run is still outstanding.
+> an iOS Simulator, and a sample app has run on an iPhone.
 > SLH-DSA, signature compression, Flutter bindings, and the full device
 > benchmark matrix come later.
 
 > **Status: pre-release.** All six parameter sets are checked against NIST ACVP
 > key-generation vectors, and ML-DSA against the signature-verification vectors
-> too. The bindings are tested on Android and on an iOS simulator. Ready for
+> too. The bindings are tested on Android and iOS. Ready for
 > prototypes, conformance checks and measurements on real phones.
 >
 > There has been no independent security audit yet, so please don't use it to
@@ -72,9 +72,9 @@ Planned crates (see roadmap): `pq-mobile-compression`, `pq-mobile-schedule`,
 The Swift surface is generated from the same UniFFI definitions as the Kotlin
 one and linked through an XCFramework built from the Rust static library. CI
 builds the three Apple targets and runs the boundary tests — including the
-ACVP signature-verification vectors — **on an iOS Simulator**. It has **not**
-yet been run on a physical iPhone, and keys live in app memory rather than the
-Secure Enclave. CI also publishes an unsigned `.ipa` of the sample app, which
+ACVP signature-verification vectors — on an iOS Simulator. The sample app, which
+replays the same vectors, has also run on an iPhone (Apple A15, iOS 27). Keys live
+in app memory rather than the Secure Enclave. CI also publishes an unsigned `.ipa` of the sample app, which
 can be re-signed with a free Apple ID and sideloaded to take measurements on
 real hardware. See [`apple/README.md`](apple/README.md).
 

@@ -313,8 +313,8 @@ jobs:
 
       # An unsigned .ipa so the library can be exercised on a real iPhone
       # without a Mac: the artifact is re-signed on the developer's machine
-      # with a free Apple ID and sideloaded over USB. Until that has actually
-      # been run on hardware, the docs must keep saying "simulator only".
+      # with a free Apple ID and sideloaded over USB. What has run on hardware
+      # this way is recorded in apple/README.md.
       - name: Build the sample app as an unsigned .ipa
         run: |
           brew install xcodegen

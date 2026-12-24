@@ -14,6 +14,9 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   files carries seeds, so they run through the public API.
 - **`armeabi-v7a` has run on hardware.** The core and JNI tests pass in 32-bit mode
   on a Snapdragon 680; raw output is in `docs/results/`.
+- **The Swift bindings have run on an iPhone.** The sample app passes its self-check
+  and the ACVP sigVer vectors on an Apple A15, and `docs/REPORT.md` §5.7 has the
+  timings.
 - **`pq-mobile-solana`, an experimental crate for Solana's ML-DSA-44 signers
   (SIMD-0759).** It derives a key, address and bump from a 32-byte wallet seed,
   builds and strictly parses v2 messages, signs them with the address as the

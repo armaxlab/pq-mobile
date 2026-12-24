@@ -76,7 +76,6 @@ needs money. These are still open:
 
 | Gap | Closed when |
 |---|---|
-| No Apple ARM64 code has ever been executed | the sample app runs on a physical iPhone and the figures are published |
 | Whole-operation `dudect` gives no reproducible verdict on decapsulation | a method that does reproduce on a phone core, or on an isolated board, decides it |
 | The API can still change | the API is frozen for 1.0 and the crates are published |
 
@@ -89,6 +88,9 @@ Closed so far:
   vectors, and the JNI boundary tests pass in 32-bit mode on a Snapdragon 680
   ([raw output](docs/results/armeabi-v7a-snapdragon-680-2026-12-24.txt)). That
   processor is 64-bit; a phone with a 32-bit-only one has not been tried.
+- **Apple ARM64 code on hardware** (24 December 2026). The sample app passes its
+  self-check and the ACVP sigVer vectors for ML-DSA-65 on an Apple A15 with iOS
+  27.0.1 ([timings](docs/results/timing-apple-a15-2026-12-24.txt)).
 
 Until every row is closed, the sentence at the top of this file stands. When
 they are closed, it is replaced rather than deleted, and the specific claims
@@ -196,8 +198,8 @@ changes](#when-this-warning-changes). They are expected to close.
   Snapdragon 680 phone (arm64-v8a, Android 13) and, in CI, on an x86_64 Android 14
   emulator. The instrumented tests also pass as `armeabi-v7a` on that phone. One
   phone is not a device matrix.
-- **The Apple boundary has not run on a physical device.** The XCFramework is
+- **The Apple boundary has run only in part on a physical device.** The XCFramework is
   built in CI and the Swift boundary tests, which mirror the Android ones case
   for case, pass on an iOS Simulator. That simulator is **x86_64**: the
-  `aarch64-apple-ios` slice is compiled on every run but has never been
-  executed. No Apple timings are published for that reason.
+  `aarch64-apple-ios` slice has run on one Apple A15 device through the sample
+  app, which covers ML-DSA-65 and ML-KEM-768 and not the whole suite.
