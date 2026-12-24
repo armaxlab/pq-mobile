@@ -306,8 +306,10 @@ under which each is considered closed.
   trips, signing modes, typed errors, the 255-byte context bound, a 4 MiB
   message, concurrent calls, and the NIST ACVP sigVer vectors. An R8-minified
   sample app checks the consumer ProGuard rules. Both pass on the phone of §5.1
-  (arm64-v8a, Android 13) and, in CI, on an x86_64 Android 14 emulator. One
-  phone is not a device matrix; `armeabi-v7a` has not run on hardware.
+  (arm64-v8a, Android 13) and, in CI, on an x86_64 Android 14 emulator. The
+  instrumented tests and the NIST vectors of §4 also pass there in 32-bit mode
+  (`armeabi-v7a`). One phone is not a device matrix, and no 32-bit-only
+  processor has been tried.
 - **Apple platforms are simulator-verified only.** Swift bindings, an
   XCFramework built from the Rust `staticlib`, and a boundary test suite
   mirroring the Android one case for case (including the ACVP sigVer vectors)

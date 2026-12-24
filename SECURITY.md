@@ -77,7 +77,6 @@ needs money. These are still open:
 | Gap | Closed when |
 |---|---|
 | No Apple ARM64 code has ever been executed | the sample app runs on a physical iPhone and the figures are published |
-| `armeabi-v7a` has never run on hardware | it runs on a 32-bit device, or the target is declared unsupported |
 | Whole-operation `dudect` gives no reproducible verdict on decapsulation | a method that does reproduce on a phone core, or on an isolated board, decides it |
 | The API can still change | the API is frozen for 1.0 and the crates are published |
 
@@ -86,6 +85,10 @@ Closed so far:
 - **Conformance of signing and encapsulation** (24 December 2026). ACVP `sigGen`,
   deterministic and hedged, and `encapDecap` are replayed for every parameter set
   through the public API, byte for byte.
+- **`armeabi-v7a` on hardware** (24 December 2026). The core tests, with the NIST
+  vectors, and the JNI boundary tests pass in 32-bit mode on a Snapdragon 680
+  ([raw output](docs/results/armeabi-v7a-snapdragon-680-2026-12-24.txt)). That
+  processor is 64-bit; a phone with a 32-bit-only one has not been tried.
 
 Until every row is closed, the sentence at the top of this file stands. When
 they are closed, it is replaced rather than deleted, and the specific claims
@@ -191,8 +194,8 @@ changes](#when-this-warning-changes). They are expected to close.
   `.so` from an APK and cross JNI through the generated bindings (including the
   NIST ACVP sigVer vectors), and by an R8-minified sample app. Both pass on a
   Snapdragon 680 phone (arm64-v8a, Android 13) and, in CI, on an x86_64 Android 14
-  emulator. One phone is not a device matrix, and `armeabi-v7a` has not run
-  on hardware.
+  emulator. The instrumented tests also pass as `armeabi-v7a` on that phone. One
+  phone is not a device matrix.
 - **The Apple boundary has not run on a physical device.** The XCFramework is
   built in CI and the Swift boundary tests, which mirror the Android ones case
   for case, pass on an iOS Simulator. That simulator is **x86_64**: the

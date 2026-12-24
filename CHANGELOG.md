@@ -12,6 +12,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   per ML-KEM set, including implicit rejection and key checks) now pin the output
   bytes, not only key generation and verification. The `tr1` revision of the
   files carries seeds, so they run through the public API.
+- **`armeabi-v7a` has run on hardware.** The core and JNI tests pass in 32-bit mode
+  on a Snapdragon 680; raw output is in `docs/results/`.
 - **`pq-mobile-solana`, an experimental crate for Solana's ML-DSA-44 signers
   (SIMD-0759).** It derives a key, address and bump from a 32-byte wallet seed,
   builds and strictly parses v2 messages, signs them with the address as the
