@@ -1,6 +1,6 @@
 [package]
 name = "pq-mobile-core"
-version = "1.0.0"
+version = "1.0.1"
 description = "ML-DSA (FIPS 204) and ML-KEM (FIPS 203) for mobile: one byte-oriented no_std API over the RustCrypto crates, each parameter set behind its own feature."
 edition.workspace = true
 license.workspace = true

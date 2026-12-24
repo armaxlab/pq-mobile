@@ -544,7 +544,7 @@ dependencies = [
 
 [[package]]
 name = "pq-mobile-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "getrandom",
  "ml-dsa",
@@ -555,7 +555,7 @@ dependencies = [
 
 [[package]]
 name = "pq-mobile-ffi"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "getrandom",
  "pq-mobile-core",
