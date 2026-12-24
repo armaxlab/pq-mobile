@@ -46,9 +46,8 @@ Reasonable today, because none of it puts anything at risk:
   disagreement is a signal to investigate, not a loss. Two limits matter. The
   authority in such a check belongs to the NIST ACVP vectors rather than to
   this library, so a discrepancy should be stated against the vectors. And
-  this library's own vector coverage is key generation and signature
-  verification only, so it cannot speak authoritatively about signing or
-  encapsulation outputs.
+  the vectors cover the interfaces this library offers, not pre-hash or
+  external-mu signing.
 - **Measuring what post-quantum cryptography costs on real phones.** The
   benchmark harness and the published figures exist for this, and the numbers
   are reproducible from the repository.
@@ -72,15 +71,21 @@ question 1 in [`docs/REPORT.md`](docs/REPORT.md) §6. Neither is promised here.
 
 **What "do not use this" becomes.** The realistic target is not silence; it is
 the same thing the upstream crates say: unaudited, use at your own risk. Five
-things stand between here and there, and none of them needs money:
+things stood between here and there when this list was written, and none of them
+needs money. These are still open:
 
 | Gap | Closed when |
 |---|---|
 | No Apple ARM64 code has ever been executed | the sample app runs on a physical iPhone and the figures are published |
 | `armeabi-v7a` has never run on hardware | it runs on a 32-bit device, or the target is declared unsupported |
 | Whole-operation `dudect` gives no reproducible verdict on decapsulation | a method that does reproduce on a phone core, or on an isolated board, decides it |
-| Conformance covers only key generation and signature verification | message-level ACVP sigGen and encapDecap vectors are replayed through deterministic signing |
 | The API can still change | the API is frozen for 1.0 and the crates are published |
+
+Closed so far:
+
+- **Conformance of signing and encapsulation** (24 December 2026). ACVP `sigGen`,
+  deterministic and hedged, and `encapDecap` are replayed for every parameter set
+  through the public API, byte for byte.
 
 Until every row is closed, the sentence at the top of this file stands. When
 they are closed, it is replaced rather than deleted, and the specific claims
@@ -193,7 +198,3 @@ changes](#when-this-warning-changes). They are expected to close.
   for case, pass on an iOS Simulator. That simulator is **x86_64**: the
   `aarch64-apple-ios` slice is compiled on every run but has never been
   executed. No Apple timings are published for that reason.
-- **Conformance covers key generation and signature verification only.** There
-  are no message-level ACVP sigGen or encapDecap known-answer tests yet, so
-  signing and encapsulation outputs are not byte-compared against NIST vectors.
-  Deterministic signing would make that possible; it is not done.

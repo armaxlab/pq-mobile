@@ -30,6 +30,10 @@ set of both schemes**.
 | `ml-dsa-44-sigver.txt` | 15 | `FLAG PK MSG CTX SIG` — verify verdict (3 accept, 12 reject) |
 | `ml-dsa-65-sigver.txt` | 15 | same, 3 accept / 12 reject |
 | `ml-dsa-87-sigver.txt` | 15 | same, 3 accept / 12 reject |
+| `ml-dsa-{44,65,87}-siggen.txt` | 30 each | `RND SEED MSG CTX SIG` — signature bytes, 15 deterministic (empty `RND`) and 15 hedged |
+| `ml-kem-{512,768,1024}-encap.txt` | 25 each | `EK M CT SS` — ciphertext and shared secret for the randomness `M` |
+| `ml-kem-{512,768,1024}-decap.txt` | 15 each | `FLAG SEED(d‖z) CT SS` — 5 valid, 10 answered with the implicit rejection secret |
+| `ml-kem-{512,768,1024}-ekcheck.txt` | 10 each | `FLAG EK` — 5 valid keys, 5 with coefficients out of range |
 
 `sigVer` files take the `external` / `pure` / no-external-mu group of each
 parameter set, which is the interface this crate exposes. ACVP ships three
@@ -42,9 +46,12 @@ regenerates the three category-3 files **byte-for-byte identical** to the ones
 committed before the other sets were added, which is how the extractor for the
 new sets was checked rather than trusted.
 
-**Not wired (API shape):** ACVP `sigGen` and `encapDecap` provide the *expanded*
-private key (and, for encaps, injected randomness `m`), whereas this crate's API
-is seed-based and uses the blessed randomized encapsulation. Signature and
-ciphertext *encodings* are instead exercised by the round-trip + determinism
-tests in `schemes.rs`, and signature verification is pinned to NIST by the
-sigVer vectors above.
+The `siggen`, `encap`, `decap` and `ekcheck` files come from the `FIPS204-tr1` and
+`FIPS203-tr1` revisions at commit `3adf0837732e`, which added the seed next to the
+expanded private key. That matters here because this crate's keys are seeds. The
+seed-format groups are used, and for `sigGen` again only the `external` / `pure` /
+no-external-mu ones. The injected randomness (`rnd`, `m`) goes in through the
+caller's RNG, so these replay the public API and not an internal entry point.
+
+**Not wired:** `decapsulationKeyCheck`, and the decapsulation cases in the
+expanded key format, because this crate does not accept expanded keys.

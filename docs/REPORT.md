@@ -74,10 +74,15 @@ harness:
 - **NIST ACVP ML-DSA signature-verification** — 15 cases (3 accept / 12 reject),
   exercised with the FIPS 204 context string; verdicts match NIST.
 
-ACVP `sigGen` / `encapDecap` vectors are **not** used, because they assume an
-expanded-key / injected-randomness interface, whereas this library's public API
-is seed-based with blessed encapsulation; signature and ciphertext encodings are
-instead exercised by round-trip tests.
+- **NIST ACVP signature generation** — 30 cases for each ML-DSA set, 15
+  deterministic and 15 hedged; every signature matches byte for byte.
+- **NIST ACVP encapsulation and decapsulation** — for each ML-KEM set, 25
+  encapsulations, 15 decapsulations (10 of them implicit rejections) and 10
+  encapsulation key checks.
+
+The last two use the `tr1` revision of the ACVP files, which carries seeds. All of
+it goes through the public API, with the injected randomness supplied by the
+caller's RNG.
 
 ## 5. Benchmarks
 
@@ -313,10 +318,8 @@ under which each is considered closed.
   there are no Apple device timings in §5, and keys live in app memory rather
   than the Secure Enclave. CI publishes an unsigned `.ipa` of the sample app
   so a real-device run needs a phone and a free Apple ID, not a Mac.
-- **Conformance covers key generation and signature verification only.** There
-  are no message-level ACVP sigGen or encapDecap vectors yet, so signing and
-  encapsulation outputs are not byte-compared against NIST reference values.
-  Deterministic signing would make that possible; it is not done.
+- **Conformance is not certification.** The ACVP vectors of §4 are replayed by
+  this repository's own tests. No CAVP/CMVP validation has been done.
 - The benchmark is single-thread micro-timing, not a battery / thermal /
   multi-device matrix.
 

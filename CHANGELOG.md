@@ -7,6 +7,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **NIST vectors for signing, encapsulation and decapsulation.** ACVP `sigGen`
+  (30 cases per ML-DSA set, deterministic and hedged) and `encapDecap` (50 cases
+  per ML-KEM set, including implicit rejection and key checks) now pin the output
+  bytes, not only key generation and verification. The `tr1` revision of the
+  files carries seeds, so they run through the public API.
 - **`pq-mobile-solana`, an experimental crate for Solana's ML-DSA-44 signers
   (SIMD-0759).** It derives a key, address and bump from a 32-byte wallet seed,
   builds and strictly parses v2 messages, signs them with the address as the

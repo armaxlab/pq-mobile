@@ -12,10 +12,12 @@
 //! cases each for ML-DSA-44/65/87 and ML-KEM-512/768/1024, and 15 sigVer cases
 //! each for the three ML-DSA sets.
 //!
+//! The outputs are pinned as well, through the public API: ACVP `sigGen` in
+//! both the deterministic and the hedged mode, and ACVP `encapDecap` with its
+//! implicit rejection and encapsulation key check cases. These need the seeds
+//! that NIST's `tr1` revision of the files added.
+//!
 //! Vectors live in `tests/vectors/` (see that folder's README for provenance).
-//! Full ACVP sigGen / encapDecap message-level KATs need the expanded private
-//! key the ACVP files carry, which this crate's seed-based API does not take,
-//! and are tracked separately in the roadmap.
 
 #![cfg(any(
     feature = "mldsa-44",
@@ -253,4 +255,151 @@ fn ml_dsa_sigver_acvp_all_parameter_sets() {
     sig_sigver_acvp::<MlDsa44Scheme>(include_str!("vectors/acvp/ml-dsa-44-sigver.txt"));
     sig_sigver_acvp::<MlDsa65Scheme>(include_str!("vectors/acvp/ml-dsa-65-sigver.txt"));
     sig_sigver_acvp::<MlDsa87Scheme>(include_str!("vectors/acvp/ml-dsa-87-sigver.txt"));
+}
+
+/// `sign_deterministic` of a scheme: `(seed, msg, ctx)`.
+#[cfg(all(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
+type DetSigner = fn(&[u8], &[u8], &[u8]) -> Result<Vec<u8>, Error>;
+
+/// Replay an ACVP `sigGen` file: `RND SEED MSG CTX SIG` per line, byte for byte.
+/// An empty `RND` is the deterministic mode; otherwise it is the randomness the
+/// hedged mode must draw, all of it and nothing more.
+#[cfg(all(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
+fn sig_siggen_acvp<S: pq_mobile_core::SigScheme>(sign_deterministic: DetSigner, data: &str) {
+    let (mut deterministic, mut hedged) = (0, 0);
+    for line in lines(data) {
+        let mut it = line.split_whitespace();
+        let rnd = unhex(it.next().expect("rnd field"));
+        let seed = unhex(it.next().expect("seed field"));
+        let msg = unhex(it.next().expect("msg field"));
+        let ctx = unhex(it.next().expect("ctx field"));
+        let expect = unhex(it.next().expect("sig field"));
+
+        let got = if rnd.is_empty() {
+            deterministic += 1;
+            sign_deterministic(&seed, &msg, &ctx).unwrap()
+        } else {
+            hedged += 1;
+            let mut rng = FixedRng::new(&rnd);
+            let sig = S::sign(&mut rng, &seed, &msg, &ctx).unwrap();
+            assert_eq!(rng.pos, rnd.len(), "{}: unused randomness", S::NAME);
+            sig
+        };
+        assert!(got == expect, "{} ACVP sigGen mismatch", S::NAME);
+    }
+    assert_eq!(
+        (deterministic, hedged),
+        (15, 15),
+        "{}: expected the full ACVP sigGen groups",
+        S::NAME
+    );
+}
+
+/// Replay the three ACVP `encapDecap` files of a KEM.
+#[cfg(all(feature = "mlkem-512", feature = "mlkem-768", feature = "mlkem-1024"))]
+fn kem_encap_decap_acvp<S: pq_mobile_core::KemScheme>(encap: &str, decap: &str, ek_check: &str) {
+    // `EK M CT SS`: `M` is the randomness encapsulation must draw.
+    let mut n = 0;
+    for line in lines(encap) {
+        let f: Vec<Vec<u8>> = line.split_whitespace().map(unhex).collect();
+        let [ek, m, ct, ss] = &f[..] else {
+            panic!("{}: want 4 encapsulation fields", S::NAME)
+        };
+        let mut rng = FixedRng::new(m);
+        let (got_ct, got_ss) = S::encapsulate(&mut rng, ek).unwrap();
+        assert_eq!(rng.pos, m.len(), "{}: unused randomness", S::NAME);
+        assert!(&got_ct == ct, "{} ACVP ciphertext mismatch", S::NAME);
+        assert_eq!(&got_ss, ss, "{} ACVP encapsulated secret", S::NAME);
+        n += 1;
+    }
+    assert_eq!(n, 25, "{}: expected the full encapsulation group", S::NAME);
+
+    // `FLAG SEED CT SS`: for a rejected ciphertext (flag 0), `SS` is the
+    // implicit rejection secret, so it has to match there too.
+    let (mut valid, mut rejected) = (0, 0);
+    for line in lines(decap) {
+        let mut it = line.split_whitespace();
+        let flag = it.next().expect("flag field");
+        let seed = unhex(it.next().expect("seed field"));
+        let ct = unhex(it.next().expect("ct field"));
+        let ss = unhex(it.next().expect("ss field"));
+        assert_eq!(
+            S::decapsulate(&seed, &ct).unwrap(),
+            ss,
+            "{} ACVP decapsulated secret (flag {flag})",
+            S::NAME
+        );
+        if flag == "1" {
+            valid += 1;
+        } else {
+            rejected += 1;
+        }
+    }
+    assert_eq!(
+        (valid, rejected),
+        (5, 10),
+        "{}: expected the full decapsulation group",
+        S::NAME
+    );
+
+    // `FLAG EK`: keys with coefficients out of range must be refused.
+    let (mut accepted, mut refused) = (0, 0);
+    for line in lines(ek_check) {
+        let (flag, ek) = line.split_once(' ').expect("FLAG EK");
+        let got = S::encapsulate(&mut FixedRng::new(&[7; 32]), &unhex(ek));
+        if flag == "1" {
+            assert!(got.is_ok(), "{}: refused a valid key", S::NAME);
+            accepted += 1;
+        } else {
+            assert_eq!(got.unwrap_err(), Error::InvalidPublicKey, "{}", S::NAME);
+            refused += 1;
+        }
+    }
+    assert_eq!(
+        (accepted, refused),
+        (5, 5),
+        "{}: expected the full key check group",
+        S::NAME
+    );
+}
+
+#[cfg(all(feature = "mldsa-44", feature = "mldsa-65", feature = "mldsa-87"))]
+#[test]
+fn ml_dsa_siggen_acvp_all_parameter_sets() {
+    use pq_mobile_core::{MlDsa44Scheme, MlDsa65Scheme, MlDsa87Scheme};
+
+    sig_siggen_acvp::<MlDsa44Scheme>(
+        MlDsa44Scheme::sign_deterministic,
+        include_str!("vectors/acvp/ml-dsa-44-siggen.txt"),
+    );
+    sig_siggen_acvp::<MlDsa65Scheme>(
+        MlDsa65Scheme::sign_deterministic,
+        include_str!("vectors/acvp/ml-dsa-65-siggen.txt"),
+    );
+    sig_siggen_acvp::<MlDsa87Scheme>(
+        MlDsa87Scheme::sign_deterministic,
+        include_str!("vectors/acvp/ml-dsa-87-siggen.txt"),
+    );
+}
+
+#[cfg(all(feature = "mlkem-512", feature = "mlkem-768", feature = "mlkem-1024"))]
+#[test]
+fn ml_kem_encap_decap_acvp_all_parameter_sets() {
+    use pq_mobile_core::{MlKem1024Scheme, MlKem512Scheme, MlKem768Scheme};
+
+    kem_encap_decap_acvp::<MlKem512Scheme>(
+        include_str!("vectors/acvp/ml-kem-512-encap.txt"),
+        include_str!("vectors/acvp/ml-kem-512-decap.txt"),
+        include_str!("vectors/acvp/ml-kem-512-ekcheck.txt"),
+    );
+    kem_encap_decap_acvp::<MlKem768Scheme>(
+        include_str!("vectors/acvp/ml-kem-768-encap.txt"),
+        include_str!("vectors/acvp/ml-kem-768-decap.txt"),
+        include_str!("vectors/acvp/ml-kem-768-ekcheck.txt"),
+    );
+    kem_encap_decap_acvp::<MlKem1024Scheme>(
+        include_str!("vectors/acvp/ml-kem-1024-encap.txt"),
+        include_str!("vectors/acvp/ml-kem-1024-decap.txt"),
+        include_str!("vectors/acvp/ml-kem-1024-ekcheck.txt"),
+    );
 }
