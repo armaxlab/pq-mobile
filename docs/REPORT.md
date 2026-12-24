@@ -2,7 +2,7 @@
 
 > **Status: pre-release. Not ready to protect anything of value.** The code
 > works and the numbers below are measured, but the implementations are not
-> independently audited, constant-time behaviour is only partly verified
+> independently audited, constant-time behaviour is tested but not proven
 > (`docs/CONSTANT_TIME.md`), and two design choices are still open (§3, §6) so
 > the API may change. `v0.1.0` is a GitHub pre-release only: the crates are
 > `publish = false` and the AAR is not on Maven Central. See `SECURITY.md`
@@ -301,19 +301,17 @@ under which each is considered closed.
   those two is available and individually selectable at build time (§5.4).
 
 **Evidence not yet gathered (expected to close):**
-- **Constant-time behaviour is only partly validated.** A `dudect` harness
-  (`pq-mobile-ct`, with a positive control and null tests) ran on both core
-  types of the Snapdragon 680: ML-KEM implicit rejection and encapsulation
-  show no secret-dependent timing, and ML-DSA signing is variable-time by
-  design. A decapsulation difference that looked ciphertext-dependent on
-  2026-12-15 did not survive two further sessions on 2026-12-18: the null
-  tests stay clean while every comparison built from a fixed, repeated input
-  moves across the threshold between sessions, which points at the
-  measurement rather than the implementation. Decapsulation is therefore
-  still not claimed to be constant-time, and the harness has not shown that
-  it is not. Details and raw output in `docs/CONSTANT_TIME.md`. Whether
-  whole-operation dudect can decide this on a non-isolated phone core is now
-  the open question (Q5).
+- **Constant-time behaviour is tested, not proven.** Whole-operation `dudect`
+  (`pq-mobile-ct`) gave no reproducible verdict on ML-KEM decapsulation: over
+  three sessions on the Snapdragon 680 its controls stayed clean while the result
+  itself moved. `pq-mobile-trace` replaces time with an exact comparison of the
+  instructions executed, the memory addresses touched and the operands of any
+  division. Across 576 runs of the `arm64-v8a` build, covering all three parameter
+  sets, decapsulation and encapsulation gave traces that do not depend on the
+  secret, and the tool found each leak planted to test it. ML-DSA signing is
+  variable-time by design. Power and EM leakage, and the 32-bit and `x86_64`
+  builds, are not covered. Details, limits and raw output in
+  `docs/CONSTANT_TIME.md`; better practice is still an open question (Q5).
 - **The FFI boundary is tested on one physical device and an emulator.**
   Instrumented tests in the Android AAR module load the `.so` from an APK and
   call every export through the generated Kotlin bindings and JNA: round

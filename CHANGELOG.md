@@ -7,6 +7,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`pq-mobile-trace`, an exact constant-time check.** It single-steps an operation
+  on aarch64 and compares executed instructions, memory addresses and division
+  operands across secret inputs. ML-KEM decapsulation and encapsulation give
+  identical traces for every parameter set on a Snapdragon 680, which settles what
+  wall-clock timing could not. CI repeats it on an ARM server.
 - **NIST vectors for signing, encapsulation and decapsulation.** ACVP `sigGen`
   (30 cases per ML-DSA set, deterministic and hedged) and `encapDecap` (50 cases
   per ML-KEM set, including implicit rejection and key checks) now pin the output

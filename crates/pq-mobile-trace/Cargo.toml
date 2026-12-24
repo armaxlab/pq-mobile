@@ -1,0 +1,19 @@
+[package]
+name = "pq-mobile-trace"
+version = "0.1.0"
+description = "Exact constant-time check: single-steps an operation and compares its instruction and address trace across secret inputs (aarch64 Linux and Android)."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+# Its own crate because it needs `unsafe` (ptrace, a bump allocator), which
+# pq-mobile-bench forbids.
+[target.'cfg(all(target_arch = "aarch64", any(target_os = "linux", target_os = "android")))'.dependencies]
+libc = "0.2"
+pq-mobile-core = { path = "../pq-mobile-core", features = ["mldsa", "mlkem"] }
+# Used directly only to swap the secret half of a key while its public half
+# stays fixed, which the seed-based public API cannot express.
+ml-kem = { version = "0.3.7", default-features = false, features = ["zeroize"] }

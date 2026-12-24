@@ -19,13 +19,11 @@ expected to have are **not** established here:
   this repository's code and dependencies is in
   [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md); it is not a substitute.
   See [External review](#external-review) for how this project handles that.
-- **Constant-time behaviour is only partly verified.** `dudect`-style tests on
-  one phone (Snapdragon 680, both core types) find no secret-dependent timing in
-  ML-KEM implicit rejection or encapsulation, and ML-DSA signing is
-  variable-time by design (rejection sampling). A decapsulation difference that
-  looked ciphertext-dependent did not reproduce across three sessions, so no
-  verdict on decapsulation is claimed in either direction. Wall-clock timing
-  only: cache and power side channels are untested. See
+- **Constant-time behaviour is tested, not proven.** ML-KEM decapsulation and
+  encapsulation execute the same instructions on the same memory addresses
+  whatever the secret, compared exactly over 576 runs of the `arm64-v8a` build on a
+  Snapdragon 680. ML-DSA signing is variable-time by design (rejection
+  sampling). Power and EM side channels are untested. See
   [`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md).
 
 [`ml-dsa`]: https://crates.io/crates/ml-dsa
@@ -72,15 +70,18 @@ question 1 in [`docs/REPORT.md`](docs/REPORT.md) §6. Neither is promised here.
 **What "do not use this" becomes.** The realistic target is not silence; it is
 the same thing the upstream crates say: unaudited, use at your own risk. Five
 things stood between here and there when this list was written, and none of them
-needs money. These are still open:
+needs money. This one is still open:
 
 | Gap | Closed when |
 |---|---|
-| Whole-operation `dudect` gives no reproducible verdict on decapsulation | a method that does reproduce on a phone core, or on an isolated board, decides it |
 | The API can still change | the API is frozen for 1.0 and the crates are published |
 
 Closed so far:
 
+- **A reproducible verdict on ML-KEM decapsulation** (24 December 2026). Timing it
+  on a phone gave a different answer in every session. Comparing its exact
+  instruction and address trace does not, and finds no dependence on the secret
+  ([method and limits](docs/CONSTANT_TIME.md#exact-traces-24-december-2026)).
 - **Conformance of signing and encapsulation** (24 December 2026). ACVP `sigGen`,
   deterministic and hedged, and `encapDecap` are replayed for every parameter set
   through the public API, byte for byte.
@@ -104,11 +105,11 @@ cannot keep. What it can do is keep the claims honest and make review cheap for
 anyone willing to do it:
 
 - The wrapper is small and open to inspection: 584 lines in the core, 343 in the
-  FFI layer, `#![forbid(unsafe_code)]` throughout, 98 packages pinned in
+  FFI layer, `#![forbid(unsafe_code)]` in both, 117 packages pinned in
   `Cargo.lock`. The KAT harness and its vectors are tracked in the repository,
-  and the `dudect` harness ships with its raw output in
-  [`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md), including the one result
-  that is unexplained.
+  and the two constant-time harnesses ship with their raw output in
+  [`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md), including the timing results
+  that did not reproduce.
 - Review from an individual, a university group, a student project, or a vendor
   doing it as practice is as welcome here as a paid engagement, and partial
   review of one file or one claim is worth more than none.

@@ -50,6 +50,7 @@ crates/
   pq-mobile-core/     # no_std + alloc core: traits, error, rng, ML-DSA / ML-KEM
   pq-mobile-ffi/      # UniFFI surface + generated Kotlin bindings (cdylib)
   pq-mobile-bench/    # single-thread timing harness (host or Android via adb)
+  pq-mobile-trace/    # exact constant-time check by single-stepping (aarch64)
   pq-mobile-solana/   # experimental: ML-DSA-44 signer for Solana v2 transactions
                       # (SIMD-0759), test networks only
   pq-mobile-solana-ffi/  # its own UniFFI surface and Kotlin bindings (cdylib)
@@ -186,10 +187,10 @@ not only for exceptions. `android/sample` is a complete minimal consumer.
 
 ## Design invariants
 
-- Constant-time over secret material, checked with the `pq-mobile-ct` dudect
-  harness on real ARM cores ([`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md));
-  ML-KEM decapsulation is undecided, because the measurement itself does not
-  reproduce across sessions.
+- Constant-time over secret material. For ML-KEM, `pq-mobile-trace` compares the
+  exact instruction and address trace across secrets on a real ARM core and finds
+  no difference ([`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md)). ML-DSA signing
+  time varies by design, through rejection sampling.
 - **Signing mode is never implicit.** `SigScheme::sign` is the hedged variant
   where the standard defines one (FIPS 204's own default), because
   deterministic lattice signing is what fault-injection attacks target and a

@@ -117,6 +117,21 @@ jobs:
       - name: Documentation builds without warnings
         run: cargo doc --no-deps --workspace --features mldsa,mlkem
 
+  constant-time:
+    name: Constant-time trace of ML-KEM (aarch64)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+
+      # Static musl, because the glibc on this runner may pick a memcpy built
+      # from SVE instructions, which the tool refuses to trace.
+      - name: Compare instruction and address traces across secrets
+        run: cargo run --release -p pq-mobile-trace --target aarch64-unknown-linux-musl -- all 4
+
   no-std:
     name: no_std on bare metal
     runs-on: ubuntu-latest

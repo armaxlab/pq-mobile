@@ -1,0 +1,46 @@
+pq-mobile-trace, aarch64-linux-android release build, 2026-12-24
+Device: Qualcomm Snapdragon 680 (SM6225), Android 13, kernel 4.19
+Toolchain: rustc 1.95.0 (59807616e 2026-04-14), NDK r26b; ml-kem 0.3.7, keccak 0.2.3, module-lattice 0.2.6
+One process per line, eight at a time, each pinned to one core. Lines sorted by
+test; the per-input detail lines of the three planted leaks are left out.
+
+control-null     inputs=16 seed=1 instructions=584686 memory=147033 divisions=0 repeated=0 differing=0  ok: identical traces
+control-branch   inputs=16 seed=1 instructions=584739 memory=147049 divisions=0 repeated=0 differing=6  ok: planted leak found
+control-lookup   inputs=16 seed=1 instructions=584743 memory=147052 divisions=0 repeated=0 differing=15  ok: planted leak found
+control-divide   inputs=16 seed=1 instructions=584722 memory=147047 divisions=1 repeated=0 differing=15  ok: planted leak found
+decaps-ct-512    inputs=16 seed=1 instructions=354447 memory=88648 divisions=0 repeated=0 differing=0  ok: identical traces
+decaps-ct-512    inputs=16 seed=2 instructions=354761 memory=88700 divisions=0 repeated=0 differing=0  ok: identical traces
+decaps-ct-512    inputs=16 seed=3 instructions=354809 memory=88712 divisions=0 repeated=0 differing=0  ok: identical traces
+decaps-ct-512    inputs=16 seed=4 instructions=354741 memory=88698 divisions=0 repeated=0 differing=0  ok: identical traces
+decaps-ct-768    inputs=16 seed=1 instructions=584722 memory=147042 divisions=0 repeated=3 differing=0  ok: identical traces
+decaps-ct-768    inputs=16 seed=2 instructions=584952 memory=147084 divisions=0 repeated=6 differing=0  ok: identical traces
+decaps-ct-768    inputs=16 seed=3 instructions=584764 memory=147048 divisions=0 repeated=2 differing=0  ok: identical traces
+decaps-ct-768    inputs=16 seed=4 instructions=593256 memory=148852 divisions=0 repeated=2 differing=0  ok: identical traces
+decaps-ct-1024   inputs=16 seed=1 instructions=912598 memory=225343 divisions=0 repeated=2 differing=0  ok: identical traces
+decaps-ct-1024   inputs=16 seed=2 instructions=912548 memory=225337 divisions=0 repeated=2 differing=0  ok: identical traces
+decaps-ct-1024   inputs=16 seed=3 instructions=912544 memory=225331 divisions=0 repeated=3 differing=0  ok: identical traces
+decaps-ct-1024   inputs=16 seed=4 instructions=912452 memory=225313 divisions=0 repeated=1 differing=0  ok: identical traces
+decaps-key-512   inputs=16 seed=1 instructions=239979 memory=61633 divisions=0 repeated=0 differing=0  ok: identical traces
+decaps-key-512   inputs=16 seed=2 instructions=240128 memory=61657 divisions=0 repeated=0 differing=0  ok: identical traces
+decaps-key-512   inputs=16 seed=3 instructions=240152 memory=61663 divisions=0 repeated=0 differing=0  ok: identical traces
+decaps-key-512   inputs=16 seed=4 instructions=240122 memory=61657 divisions=0 repeated=0 differing=0  ok: identical traces
+decaps-key-768   inputs=16 seed=1 instructions=388115 memory=99782 divisions=0 repeated=0 differing=0  ok: identical traces
+decaps-key-768   inputs=16 seed=2 instructions=388218 memory=99800 divisions=0 repeated=3 differing=0  ok: identical traces
+decaps-key-768   inputs=16 seed=3 instructions=388136 memory=99785 divisions=0 repeated=2 differing=0  ok: identical traces
+decaps-key-768   inputs=16 seed=4 instructions=392382 memory=100687 divisions=0 repeated=3 differing=0  ok: identical traces
+decaps-key-1024  inputs=16 seed=1 instructions=582744 memory=146830 divisions=0 repeated=1 differing=0  ok: identical traces
+decaps-key-1024  inputs=16 seed=2 instructions=582703 memory=146823 divisions=0 repeated=0 differing=0  ok: identical traces
+decaps-key-1024  inputs=16 seed=3 instructions=582701 memory=146820 divisions=0 repeated=4 differing=0  ok: identical traces
+decaps-key-1024  inputs=16 seed=4 instructions=582695 memory=146821 divisions=0 repeated=2 differing=0  ok: identical traces
+encaps-m-512     inputs=16 seed=1 instructions=183297 memory=46868 divisions=0 repeated=0 differing=0  ok: identical traces
+encaps-m-512     inputs=16 seed=2 instructions=183446 memory=46892 divisions=0 repeated=0 differing=0  ok: identical traces
+encaps-m-512     inputs=16 seed=3 instructions=183462 memory=46896 divisions=0 repeated=0 differing=0  ok: identical traces
+encaps-m-512     inputs=16 seed=4 instructions=183432 memory=46890 divisions=0 repeated=0 differing=0  ok: identical traces
+encaps-m-768     inputs=16 seed=1 instructions=306875 memory=78676 divisions=0 repeated=0 differing=0  ok: identical traces
+encaps-m-768     inputs=16 seed=2 instructions=307002 memory=78700 divisions=0 repeated=0 differing=0  ok: identical traces
+encaps-m-768     inputs=16 seed=3 instructions=306908 memory=78682 divisions=0 repeated=0 differing=0  ok: identical traces
+encaps-m-768     inputs=16 seed=4 instructions=311154 memory=79584 divisions=0 repeated=0 differing=0  ok: identical traces
+encaps-m-1024    inputs=16 seed=1 instructions=475495 memory=118916 divisions=0 repeated=1 differing=0  ok: identical traces
+encaps-m-1024    inputs=16 seed=2 instructions=475470 memory=118913 divisions=0 repeated=3 differing=0  ok: identical traces
+encaps-m-1024    inputs=16 seed=3 instructions=475468 memory=118910 divisions=0 repeated=3 differing=0  ok: identical traces
+encaps-m-1024    inputs=16 seed=4 instructions=475446 memory=118907 divisions=0 repeated=2 differing=0  ok: identical traces
