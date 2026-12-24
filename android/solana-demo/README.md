@@ -8,6 +8,14 @@ It works on **Edgenet only**, Solana's public test network for this format. The
 endpoint is fixed, and tokens there have no value. Edgenet can be reset at any
 time, which empties the account.
 
+## Demo video
+
+77 seconds, no sound. The wallet signs and sends a transfer of its own, then
+`solana-demo-dapp` asks it for one through Mobile Wallet Adapter. Recorded in real
+time on the phone described [below](#tested-on-a-phone).
+
+https://github.com/user-attachments/assets/69475efe-2553-4ff3-8993-9aa7e71bd236
+
 ## Build and run
 
 Same requirements as the AAR (see the [top-level README](../../README.md)).
