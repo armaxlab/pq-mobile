@@ -28,6 +28,10 @@ rand_core = { version = "0.10", optional = true, default-features = false }
 # are the caller's to clear. See SECURITY.md.
 zeroize = { version = "1.8", optional = true, default-features = false }
 
+[dev-dependencies]
+# For the README example, which runs as a doctest.
+getrandom = "0.4"
+
 [features]
 default = []
 # Adds the `std::error::Error` impl for `Error`. The core stays no_std by default.

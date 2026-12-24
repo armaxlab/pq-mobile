@@ -9,8 +9,10 @@ use alloc::vec::Vec;
 /// than the signature risk, so the core treats them as first-class alongside
 /// [`crate::SigScheme`].
 ///
-/// Implementations carry the same invariants as signatures: constant-time over
-/// secret material and KAT-verified.
+/// Implementations MUST:
+/// - not let secret keys, messages or shared secrets decide a branch, a memory
+///   address or a division;
+/// - pass the scheme's NIST Known-Answer Tests byte-for-byte.
 pub trait KemScheme {
     /// Human-readable scheme name, e.g. `"ML-KEM-768"`.
     const NAME: &'static str;

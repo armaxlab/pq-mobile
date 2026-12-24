@@ -74,6 +74,11 @@ What this does **not** show:
 
 - Instructions other than division whose latency depends on their operands, such
   as multiplication on some cores. The tool does not check for them.
+- Key generation. Its secret and public halves come from one seed, and expanding the
+  public half legitimately varies, so two seeds cannot be compared this way. The
+  sampler it uses for the secret vector also runs inside encapsulation, which was
+  compared.
+- ML-DSA. The rejection loop makes whole signatures differ by design.
 - Speculative execution, power and EM leakage.
 - Inputs that were not run. This is a test over many secrets, not a proof over
   all of them.
@@ -251,8 +256,8 @@ does no division on secret data (`compress` multiplies by a precomputed
 constant), which rules out the KyberSlash pattern specifically.
 
 **ML-DSA signing is variable-time by design.** The rejection-sampling loop runs
-a (key, message)-dependent number of times. FIPS 204 and the Dilithium design
-treat the iteration count as harmless to reveal, because rejected candidates
+a (key, message)-dependent number of times. The Dilithium design treats the
+iteration count as harmless to reveal, because rejected candidates
 are never output. A whole-operation test therefore cannot judge ML-DSA; it
 needs per-iteration instrumentation upstream. The test is kept as a second,
 large positive control.

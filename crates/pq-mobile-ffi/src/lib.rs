@@ -1,22 +1,4 @@
-//! UniFFI surface for pq-mobile.
-//!
-//! One flat, byte-oriented API over [`pq_mobile_core`], from which UniFFI
-//! auto-generates Kotlin (Android), Swift (iOS) and Python bindings. Randomness
-//! comes from the OS CSPRNG (`getrandom`), so callers never pass an RNG.
-//!
-//! Keys and signatures are plain byte arrays; secret keys are the seed form
-//! (32 B for every ML-DSA parameter set, 64 B for every ML-KEM one).
-//!
-//! All three parameter sets of each scheme are exported, named after the set:
-//! `mldsa44_*`, `mldsa65_*`, `mldsa87_*`, `mlkem512_*`, `mlkem768_*`,
-//! `mlkem1024_*`. Reach for category 3 (`mldsa65_*`, `mlkem768_*`) unless you
-//! have a reason not to.
-//!
-//! Each set sits behind its own Cargo feature, all on by default. Building with
-//! only the sets an application calls drops both the code and the exported
-//! functions for the rest; the bindings committed under `bindings/` describe
-//! the default build, so a trimmed build needs its own regenerated bindings.
-
+#![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
 uniffi::setup_scaffolding!();

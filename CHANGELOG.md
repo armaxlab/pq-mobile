@@ -6,6 +6,19 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+Documentation only.
+
+### Fixed
+- **The crate documentation claimed too much about timing.** It said that every
+  operation on secret material is constant-time. ML-DSA signing time varies by design, and
+  only ML-KEM encapsulation and decapsulation have been compared across secrets. The
+  crate pages, the trait requirements, `README.md` and `SECURITY.md` now say so, as
+  `docs/CONSTANT_TIME.md` already did for signing.
+
+### Changed
+- The docs.rs pages of both crates are their READMEs, with an example that runs as a
+  test, the sizes of every parameter set and links to the test evidence.
+
 ## [1.0.0] - 2026-12-25
 
 The ML-DSA and ML-KEM API is stable from this version on; see "Stability" in

@@ -3,8 +3,9 @@
 ## Status of this library
 
 pq-mobile 1.0 has a stable API. Every operation of every parameter set it offers
-reproduces the NIST ACVP vectors, and on `arm64-v8a` ML-KEM ran the same instructions
-for every secret tried. What that does and does not establish:
+reproduces the NIST ACVP vectors, and on `arm64-v8a` ML-KEM encapsulation and
+decapsulation ran the same instructions for every secret tried. What that does and
+does not establish:
 
 - **The output is checked against NIST, byte for byte.** ACVP vectors for key
   generation, signing in both modes, verification, encapsulation, decapsulation and
@@ -14,8 +15,9 @@ for every secret tried. What that does and does not establish:
 - **Constant-time behaviour is tested, not proven.** ML-KEM decapsulation and
   encapsulation execute the same instructions on the same memory addresses whatever
   the secret, compared exactly over 576 runs of the `arm64-v8a` build on a Snapdragon
-  680. ML-DSA signing is variable-time by design (rejection sampling). Power and EM
-  side channels are untested. See [`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md).
+  680. Key generation and the inside of ML-DSA signing have not been compared that way,
+  and ML-DSA signing is variable-time by design (rejection sampling). Power and EM side
+  channels are untested. See [`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md).
 - **The implementations are not independently audited.** The core wraps the
   RustCrypto [`ml-dsa`] and [`ml-kem`] crates. Neither they nor this wrapper have had
   a third-party security review, and both upstream crates say so themselves: *"The

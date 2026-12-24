@@ -24,8 +24,8 @@ sign and verify with NIST post-quantum schemes.
 
 > **Status: 1.0, stable API.** All six parameter sets reproduce the NIST ACVP
 > vectors for key generation, signing, verification, encapsulation and
-> decapsulation, byte for byte. On an ARM phone, ML-KEM ran the same
-> instructions for every secret tried. The bindings are tested on Android and iOS.
+> decapsulation, byte for byte. On an ARM phone, ML-KEM encapsulation
+> and decapsulation ran the same instructions for every secret tried. The bindings are tested on Android and iOS.
 >
 > Like the RustCrypto crates it builds on, pq-mobile has not had an independent
 > security audit. [`SECURITY.md`](SECURITY.md) lists what has been tested and what
@@ -200,10 +200,11 @@ From 1.0 on, pq-mobile follows semantic versioning:
 
 ## Design invariants
 
-- Constant-time over secret material. For ML-KEM, `pq-mobile-trace` compares the
-  exact instruction and address trace across secrets on a real ARM core and finds
-  no difference ([`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md)). ML-DSA signing
-  time varies by design, through rejection sampling.
+- No branch, memory address or division depends on a secret, except where the
+  algorithm itself requires it: ML-DSA signing time varies by design, through
+  rejection sampling. For ML-KEM encapsulation and decapsulation, `pq-mobile-trace`
+  checks this on a real ARM core and finds no difference between secrets
+  ([`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md)).
 - **Signing mode is never implicit.** `SigScheme::sign` is the hedged variant
   where the standard defines one (FIPS 204's own default), because
   deterministic lattice signing is what fault-injection attacks target and a
@@ -211,7 +212,7 @@ From 1.0 on, pq-mobile follows semantic versioning:
   protocols that need reproducible bytes, but only as a method you name
   (`MlDsa65Scheme::sign_deterministic`). Schemes with a floating-point mode
   (e.g. Falcon) will expose no such mode at all.
-- Standardized primitives follow FIPS 203/204/205; any self-written NTT or
+- Standardized primitives follow FIPS 203 and 204; any self-written NTT or
   Keccak-NEON must pass the same KATs.
 
 ## License

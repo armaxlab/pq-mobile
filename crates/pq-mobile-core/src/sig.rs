@@ -14,7 +14,10 @@ use alloc::vec::Vec;
 /// for the default (no context). Signing and verifying must use the same ctx.
 ///
 /// Implementations MUST:
-/// - be constant-time with respect to the secret key and signing randomness;
+/// - not let the secret key or signing randomness decide a branch, a memory
+///   address or a division, except where the scheme's own algorithm does. The
+///   rejection loop of ML-DSA is such a case: the time a signature takes varies,
+///   and the design does not count the number of attempts as secret;
 /// - make [`sign`](SigScheme::sign) the **hedged** mode where the standard
 ///   defines one, since that is the conservative default against fault
 ///   injection. A deterministic mode may be offered, but only as an inherent
