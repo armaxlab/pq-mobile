@@ -113,8 +113,8 @@ publishing {
             pom {
                 name.set("pq-mobile-android")
                 description.set(
-                    "Android bindings for pq-mobile: ML-DSA-65 (FIPS 204) and ML-KEM-768 (FIPS 203). " +
-                        "Pre-release, not audited.",
+                    "Android bindings for pq-mobile: ML-DSA (FIPS 204) and ML-KEM (FIPS 203). " +
+                        "Not independently audited.",
                 )
                 url.set("https://github.com/armaxlab/pq-mobile")
                 licenses {

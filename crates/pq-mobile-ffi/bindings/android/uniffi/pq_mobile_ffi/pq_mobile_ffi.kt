@@ -1379,6 +1379,9 @@ public object FfiConverterTypeKeyPair: FfiConverterRustBuffer<KeyPair> {
 
 /**
  * Errors surfaced across the FFI boundary.
+ *
+ * A later minor release may add a case, so give every `when` or `switch` over
+ * this type a default branch.
  */
 sealed class PqException: kotlin.Exception() {
     
@@ -1401,7 +1404,7 @@ sealed class PqException: kotlin.Exception() {
     }
     
     /**
-     * A key was malformed.
+     * A public key was malformed.
      */
     class InvalidKey(
         ) : PqException() {
@@ -1413,15 +1416,6 @@ sealed class PqException: kotlin.Exception() {
      * A signature was malformed.
      */
     class BadSignature(
-        ) : PqException() {
-        override val message
-            get() = ""
-    }
-    
-    /**
-     * A ciphertext was malformed.
-     */
-    class BadCiphertext(
         ) : PqException() {
         override val message
             get() = ""
@@ -1474,10 +1468,9 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
             2 -> PqException.ContextTooLong()
             3 -> PqException.InvalidKey()
             4 -> PqException.BadSignature()
-            5 -> PqException.BadCiphertext()
-            6 -> PqException.SigningFailed()
-            7 -> PqException.Rng()
-            8 -> PqException.Other()
+            5 -> PqException.SigningFailed()
+            6 -> PqException.Rng()
+            7 -> PqException.Other()
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
     }
@@ -1497,10 +1490,6 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
                 4UL
             )
             is PqException.BadSignature -> (
-                // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4UL
-            )
-            is PqException.BadCiphertext -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
             )
@@ -1537,20 +1526,16 @@ public object FfiConverterTypePqError : FfiConverterRustBuffer<PqException> {
                 buf.putInt(4)
                 Unit
             }
-            is PqException.BadCiphertext -> {
+            is PqException.SigningFailed -> {
                 buf.putInt(5)
                 Unit
             }
-            is PqException.SigningFailed -> {
+            is PqException.Rng -> {
                 buf.putInt(6)
                 Unit
             }
-            is PqException.Rng -> {
-                buf.putInt(7)
-                Unit
-            }
             is PqException.Other -> {
-                buf.putInt(8)
+                buf.putInt(7)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }

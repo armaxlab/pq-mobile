@@ -1,12 +1,10 @@
 # pq-mobile — Technical Report
 
-> **Status: pre-release. Not ready to protect anything of value.** The code
-> works and the numbers below are measured, but the implementations are not
-> independently audited, constant-time behaviour is only partly verified
-> (`docs/CONSTANT_TIME.md`), and two design choices are still open (§3, §6) so
-> the API may change. `v0.1.0` is a GitHub pre-release only: the crates are
-> `publish = false` and the AAR is not on Maven Central. See `SECURITY.md`
-> before using any of it.
+> **Status: 1.0, stable API.** The numbers below are measured and the output is
+> checked against NIST vectors (§4). The implementations are not independently
+> audited, and constant-time behaviour is tested but not proven
+> (`docs/CONSTANT_TIME.md`). `SECURITY.md` lists what has been tested and what has
+> not.
 
 ## 1. Summary
 
@@ -17,8 +15,8 @@ home-grown: the core wraps the vetted RustCrypto implementations behind a single
 to mobile platforms over a UniFFI boundary (Kotlin and Swift today; Flutter
 planned).
 
-The library implements **ML-DSA-65** (FIPS 204) and **ML-KEM-768** (FIPS 203),
-passes key-generation and signature-verification known-answer tests, and
+The library implements every parameter set of **ML-DSA** (FIPS 204) and
+**ML-KEM** (FIPS 203), reproduces the NIST ACVP vectors for each operation, and
 cross-compiles to the three common Android ABIs.
 
 The **Rust core** has been benchmarked on a real mid-low-range Android phone,
@@ -51,13 +49,13 @@ Its intended value is in the gaps the platform APIs leave:
 - **Cross-platform / cross-chain portability** behind one small API.
 
 Whether this gap is large enough to justify a library is one of the questions we
-are putting to the community before committing further (§6).
+are putting to the community (§6).
 
 ## 3. Design decisions (and their rationale)
 
 | Decision | Rationale | Status |
 |---|---|---|
-| Wrap RustCrypto `ml-dsa` / `ml-kem` rather than write crypto | Pure-Rust, `no_std`, carries upstream ACVP KATs; avoids home-grown primitives | **Under review** — formally verified stacks (libcrux / HACL\*) are the main alternative (§6-Q1) |
+| Wrap RustCrypto `ml-dsa` / `ml-kem` rather than write crypto | Pure-Rust, `no_std`, carries upstream ACVP KATs; avoids home-grown primitives | Adopted — formally verified stacks (libcrux / HACL\*) are the main alternative (§6-Q1). No backend type is in the public API, so changing it would not break callers |
 | Secret keys stored in **seed form** (32 B ML-DSA, 64 B d‖z ML-KEM), expanded on use | Smallest at-rest footprint; matches the FIPS key-generation definition | Adopted |
 | **Hedged** ML-DSA signing by default (FIPS 204's own default); deterministic only through a separately named method | A phone is a device an attacker can hold, and deterministic lattice signing is the mode fault-injection attacks target. Hedging adds nothing to signature size and is invisible to a verifier. Protocols that genuinely need reproducible bytes keep them by asking explicitly | Adopted — the mode is never implicit; §6-Q2 is what we would still like reviewed |
 | **UniFFI** FFI, one byte-oriented API | Generates Kotlin/Swift/Python bindings from one Rust surface; low maintenance | Adopted |
@@ -74,10 +72,15 @@ harness:
 - **NIST ACVP ML-DSA signature-verification** — 15 cases (3 accept / 12 reject),
   exercised with the FIPS 204 context string; verdicts match NIST.
 
-ACVP `sigGen` / `encapDecap` vectors are **not** used, because they assume an
-expanded-key / injected-randomness interface, whereas this library's public API
-is seed-based with blessed encapsulation; signature and ciphertext encodings are
-instead exercised by round-trip tests.
+- **NIST ACVP signature generation** — 30 cases for each ML-DSA set, 15
+  deterministic and 15 hedged; every signature matches byte for byte.
+- **NIST ACVP encapsulation and decapsulation** — for each ML-KEM set, 25
+  encapsulations, 15 decapsulations (10 of them implicit rejections) and 10
+  encapsulation key checks.
+
+The last two use the `tr1` revision of the ACVP files, which carries seeds. All of
+it goes through the public API, with the injected randomness supplied by the
+caller's RNG.
 
 ## 5. Benchmarks
 
@@ -248,12 +251,25 @@ a core from `adb`, so the scheduler may use either core type. Raw output:
   mapped / JNI-native path instead of JNA) is now on the roadmap; the
   arithmetic is no longer the bottleneck on Android.
 
+### 5.7 Apple A15, through the Swift bindings
+
+**Apple A15, iOS 27.0.1, arm64.** Taken with the sample app in `apple/Sample`, so
+unlike §5.1 these include the Swift/C boundary, and the app cannot choose its
+core. Lowest and highest median of three runs of 200 iterations, thermal state
+nominal. Raw output: [`docs/results/`](results/timing-apple-a15-2026-12-24.txt).
+
+| scheme | op | median (µs) |
+|---|---|---:|
+| ML-DSA-65 | keygen | 258.8–259.7 |
+| ML-DSA-65 | sign — hedged / deterministic | 395.6–401.2 / 342.6–399.2 |
+| ML-DSA-65 | verify | 105.7 |
+| ML-KEM-768 | keygen / encaps / decaps | 18.0–18.2 / 19.4–19.5 / 31.0 |
+
 ## 6. Security considerations, limitations, open questions
 
 Two kinds of limitation are listed here and should not be read as one. Some
-are **properties of the design** that a mature release will still have; others
-are **evidence not yet gathered**, and `SECURITY.md` records the conditions
-under which each is considered closed.
+are **properties of the design**; others are places where **testing has been
+narrow** so far.
 
 **Inherited ceiling (will not change while this wraps RustCrypto):**
 
@@ -266,7 +282,7 @@ under which each is considered closed.
   review instead, on the terms in `SECURITY.md`. Moving this ceiling means
   either an audit of the upstream crates or a formally verified stack (Q1).
 
-**Properties of the design (a 1.0 release will still have these):**
+**Properties of the design:**
 
 - **Secret keys are not wiped once they leave the library.** The core zeroizes
   its own stack copies of seed material, shared secrets, and pre-drawn
@@ -281,42 +297,39 @@ under which each is considered closed.
 - No scheme outside ML-DSA and ML-KEM is offered yet. Every parameter set of
   those two is available and individually selectable at build time (§5.4).
 
-**Evidence not yet gathered (expected to close):**
-- **Constant-time behaviour is only partly validated.** A `dudect` harness
-  (`pq-mobile-ct`, with a positive control and null tests) ran on both core
-  types of the Snapdragon 680: ML-KEM implicit rejection and encapsulation
-  show no secret-dependent timing, and ML-DSA signing is variable-time by
-  design. A decapsulation difference that looked ciphertext-dependent on
-  2026-12-15 did not survive two further sessions on 2026-12-18: the null
-  tests stay clean while every comparison built from a fixed, repeated input
-  moves across the threshold between sessions, which points at the
-  measurement rather than the implementation. Decapsulation is therefore
-  still not claimed to be constant-time, and the harness has not shown that
-  it is not. Details and raw output in `docs/CONSTANT_TIME.md`. Whether
-  whole-operation dudect can decide this on a non-isolated phone core is now
-  the open question (Q5).
+**Where testing has been narrow:**
+- **Constant-time behaviour is tested, not proven.** Whole-operation `dudect`
+  (`pq-mobile-ct`) gave no reproducible verdict on ML-KEM decapsulation: over
+  three sessions on the Snapdragon 680 its controls stayed clean while the result
+  itself moved. `pq-mobile-trace` replaces time with an exact comparison of the
+  instructions executed, the memory addresses touched and the operands of any
+  division. Across 576 runs of the `arm64-v8a` build, covering all three parameter
+  sets, decapsulation and encapsulation gave traces that do not depend on the
+  secret, and the tool found each leak planted to test it. ML-DSA signing is
+  variable-time by design. Power and EM leakage, and the 32-bit and `x86_64`
+  builds, are not covered. Details, limits and raw output in
+  `docs/CONSTANT_TIME.md`; better practice is still an open question (Q5).
 - **The FFI boundary is tested on one physical device and an emulator.**
   Instrumented tests in the Android AAR module load the `.so` from an APK and
   call every export through the generated Kotlin bindings and JNA: round
   trips, signing modes, typed errors, the 255-byte context bound, a 4 MiB
   message, concurrent calls, and the NIST ACVP sigVer vectors. An R8-minified
   sample app checks the consumer ProGuard rules. Both pass on the phone of §5.1
-  (arm64-v8a, Android 13) and, in CI, on an x86_64 Android 14 emulator. One
-  phone is not a device matrix; `armeabi-v7a` has not run on hardware.
-- **Apple platforms are simulator-verified only.** Swift bindings, an
+  (arm64-v8a, Android 13) and, in CI, on an x86_64 Android 14 emulator. The
+  instrumented tests and the NIST vectors of §4 also pass there in 32-bit mode
+  (`armeabi-v7a`). One phone is not a device matrix, and no 32-bit-only
+  processor has been tried.
+- **Apple platforms are tested mostly on a simulator.** Swift bindings, an
   XCFramework built from the Rust `staticlib`, and a boundary test suite
   mirroring the Android one case for case (including the ACVP sigVer vectors)
   run in CI on an **x86_64** iOS Simulator — GitHub cannot currently allocate
-  arm64 macOS runners for this repository, so the `aarch64-apple-ios` slice an
-  iPhone would execute is compiled but never run. Nothing has run on a
-  physical iPhone, so
-  there are no Apple device timings in §5, and keys live in app memory rather
-  than the Secure Enclave. CI publishes an unsigned `.ipa` of the sample app
-  so a real-device run needs a phone and a free Apple ID, not a Mac.
-- **Conformance covers key generation and signature verification only.** There
-  are no message-level ACVP sigGen or encapDecap vectors yet, so signing and
-  encapsulation outputs are not byte-compared against NIST reference values.
-  Deterministic signing would make that possible; it is not done.
+  arm64 macOS runners for this repository. The `aarch64-apple-ios` slice an
+  iPhone executes has run on one Apple A15 device, through the sample app:
+  ML-DSA-65 and ML-KEM-768 round trips, the ACVP sigVer vectors for ML-DSA-65,
+  and the timings of §5.7. The full Swift suite and the other parameter sets
+  have not run there. Keys live in app memory rather than the Secure Enclave.
+- **Conformance is not certification.** The ACVP vectors of §4 are replayed by
+  this repository's own tests. No CAVP/CMVP validation has been done.
 - The benchmark is single-thread micro-timing, not a battery / thermal /
   multi-device matrix.
 
@@ -335,16 +348,16 @@ under which each is considered closed.
 5. What is current best practice for validating constant-time behaviour across
    diverse ARM cores?
 
-These questions are being raised before the design is locked in. This report
-will be updated to reflect the outcome.
+None of the answers would change the 1.0 API: a new backend sits behind it, and
+the hedged default and the named deterministic mode stay. This report will be
+updated to reflect the outcome.
 
 ## 7. Roadmap (abridged)
 
-Phase 1 — ML-DSA-65 + ML-KEM-768 core, KAT harness, Android FFI, real-device
-numbers — is **done**. Next: SLH-DSA; signature compression (half-aggregation,
-Merkle Tree Ladder Mode); battery/thermal-aware scheduling; an Apple
-device run and Flutter
-bindings; sample applications; a multi-device benchmark matrix.
+Phase 1 — ML-DSA and ML-KEM core, KAT harness, Android and Apple bindings, numbers
+from real devices — is **done** and released as 1.0. Next: SLH-DSA; signature
+compression (half-aggregation, Merkle Tree Ladder Mode); battery/thermal-aware
+scheduling; Flutter bindings; a multi-device benchmark matrix.
 
 ## 8. License
 

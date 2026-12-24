@@ -6,8 +6,9 @@
 # for v0.1.0:
 #
 #   * a release whose assets carry a version string that no file in the tree
-#     agrees with (the tag, three Cargo.toml files and android/gradle.properties
-#     must all say the same thing, and `version` is the first job);
+#     agrees with (the tag, the Cargo.toml of both released crates, the Gradle
+#     version and the sample app must all say the same thing, and `version` is
+#     the first job);
 #   * a binary that was never tested, because a tag can point at any commit,
 #     including one that never went through CI. Nothing is built until the
 #     format, lint and known-answer gates pass on the tagged tree itself.
@@ -44,6 +45,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Only what a release ships. The Solana crates and the test tools have
+      # versions of their own, because the 1.0 API does not cover them.
       - name: Tag, Cargo.toml and gradle.properties must agree
         id: check
         run: |
@@ -68,10 +71,7 @@ jobs:
 
           status=0
           for manifest in crates/pq-mobile-core/Cargo.toml \
-                          crates/pq-mobile-bench/Cargo.toml \
-                          crates/pq-mobile-ffi/Cargo.toml \
-                          crates/pq-mobile-solana/Cargo.toml \
-                          crates/pq-mobile-solana-ffi/Cargo.toml; do
+                          crates/pq-mobile-ffi/Cargo.toml; do
             found=$(sed -n '0,/^version = /s/^version = "\(.*\)"/\1/p' "$manifest")
             if [ "$found" != "$version" ]; then
               echo "::error file=$manifest::version is $found, expected $version"
@@ -80,6 +80,11 @@ jobs:
           done
           if [ "$gradle_version" != "$version" ]; then
             echo "::error file=android/gradle.properties::pqmobile.version is $gradle_version, expected $version"
+            status=1
+          fi
+          sample_version=$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"/\1/p' apple/Sample/project.yml)
+          if [ "$sample_version" != "$version" ]; then
+            echo "::error file=apple/Sample/project.yml::MARKETING_VERSION is $sample_version, expected $version"
             status=1
           fi
           exit $status
@@ -101,14 +106,12 @@ jobs:
             echo "::error file=CHANGELOG.md::no '## [$version]' section; move the [Unreleased] entries under it before tagging"
             exit 1
           fi
-          # The warning is part of every release while SECURITY.md still lists
-          # open de-escalation rows, not something a reader has to go looking
-          # for in the repository.
+          # Part of every release, not something a reader has to go looking for
+          # in the repository.
           {
-            echo "> **Pre-release, unaudited.** This code has never been"
-            echo "> independently audited and its constant-time behaviour is only"
-            echo "> partly validated. See [SECURITY.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/SECURITY.md)"
-            echo "> for what is and is not established."
+            echo "> Like the RustCrypto crates it builds on, pq-mobile has not been"
+            echo "> independently audited. [SECURITY.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/SECURITY.md)"
+            echo "> lists what has been tested and what has not."
             echo
             cat notes-body.md
           } > release-notes.md
@@ -347,11 +350,6 @@ jobs:
             dist/pq-mobile-apple-*-xcframework.zip
             dist/pq-mobile-sample-*-unsigned.ipa
 
-      # Marked a pre-release deliberately, and not from an input: SECURITY.md
-      # still lists open de-escalation rows, and until they close, no version
-      # of this library should appear as the repository's latest release.
-      # Dropping `--prerelease` is a deliberate edit to this file, made with
-      # that table.
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -361,6 +359,5 @@ jobs:
             --repo '${{ github.repository }}' \
             --title 'pq-mobile ${{ needs.version.outputs.version }}' \
             --notes-file release-notes.md \
-            --prerelease \
             --verify-tag \
             dist/*

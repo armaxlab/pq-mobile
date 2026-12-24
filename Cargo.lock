@@ -544,7 +544,7 @@ dependencies = [
 
 [[package]]
 name = "pq-mobile-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "ml-dsa",
  "ml-kem",
@@ -554,7 +554,7 @@ dependencies = [
 
 [[package]]
 name = "pq-mobile-ffi"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "getrandom",
  "pq-mobile-core",
@@ -583,6 +583,15 @@ dependencies = [
  "pq-mobile-solana",
  "uniffi",
  "zeroize",
+]
+
+[[package]]
+name = "pq-mobile-trace"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "ml-kem",
+ "pq-mobile-core",
 ]
 
 [[package]]

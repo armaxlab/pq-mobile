@@ -99,7 +99,7 @@ enum Timing {
         }
     }
 
-    /// The hardware identifier, e.g. `iPhone14,5` for an iPhone 13.
+    /// The hardware identifier, e.g. `iPhone14,5`.
     private static func machine() -> String {
         var info = utsname()
         uname(&info)

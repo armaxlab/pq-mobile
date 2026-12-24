@@ -1,0 +1,19 @@
+# pq-mobile end-to-end timing through the Swift bindings, release build of apple/Sample
+# Device: Apple A15, iOS 27.0.1, arm64
+# Build: the program CI built at commit dd09ede, signed with a free Apple ID and sideloaded
+# Battery powered, 34-35 %, thermal state nominal, Low Power Mode off; app reopened between runs
+# Copied from the app's screen. Date (UTC): 2026-12-24
+# The self-check and the ACVP vectors ran, and passed, before each timing run.
+
+SELF-CHECK PASS (sign, verify, reject forgery, KEM agreement)
+KAT PASS: ACVP sigVer 3 accept / 12 reject, on device
+
+median of 200 (us)                  run 1     run 2     run 3
+error path (BadLength thrown)         4.0       4.1       4.0
+ML-DSA-65 keygen                    258.8     258.9     259.7
+ML-DSA-65 sign (hedged)             401.2     399.8     395.6
+ML-DSA-65 sign (deterministic)      342.6     389.1     399.2
+ML-DSA-65 verify                    105.7     105.7     105.7
+ML-KEM-768 keygen                    18.2      18.0      18.1
+ML-KEM-768 encaps                    19.5      19.4      19.5
+ML-KEM-768 decaps                    31.0      31.0      31.0

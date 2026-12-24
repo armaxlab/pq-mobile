@@ -1,0 +1,64 @@
+# pq-mobile in 32-bit mode (armeabi-v7a) on a phone, raw output
+# Device: Snapdragon 680 (SM6225), Android 13 / API 33, a 64-bit processor that also runs 32-bit code
+# Core tests: cargo ndk -t armeabi-v7a test --release -p pq-mobile-core --features mldsa,mlkem --no-run, pushed with adb
+# JNI tests: the pq-mobile test APK installed with adb install --abi armeabi-v7a
+# Date (UTC): 2026-12-24
+== kat ELF: 32-bit machine 40
+
+running 8 tests
+test ml_kem_768_keygen_kat ... ok
+test ml_dsa_65_keygen_kat ... ok
+test ml_kem_keygen_acvp_all_parameter_sets ... ok
+test ml_kem_encap_decap_acvp_all_parameter_sets ... ok
+test ml_dsa_sigver_acvp_all_parameter_sets ... ok
+test ml_dsa_keygen_acvp_all_parameter_sets ... ok
+test ml_dsa_public_key_from_seed_acvp_all_parameter_sets ... ok
+test ml_dsa_siggen_acvp_all_parameter_sets ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+    0m00.78s real     0m01.55s user     0m00.03s system
+== schemes ELF: 32-bit machine 40
+
+running 14 tests
+test mldsa::public_key_rejects_a_seed_of_the_wrong_length ... ok
+test mldsa::verify_rejects_malformed_signature ... ok
+test mldsa::rng_failure_propagates ... ok
+test mlkem::decapsulate_rejects_bad_lengths ... ok
+test mldsa::verify_rejects_bad_lengths ... ok
+test mlkem::encapsulate_rejects_bad_length_and_malformed_public_key ... ok
+test mlkem::rng_failure_propagates ... ok
+test mlkem::roundtrip_and_lengths ... ok
+test mlkem::tampered_ciphertext_gives_different_secret ... ok
+test mldsa::deterministic_signing_is_opt_in_and_reproducible ... ok
+test mldsa::verify_rejects_wrong_key ... ok
+test mldsa::roundtrip_and_lengths ... ok
+test mldsa::default_signing_is_hedged ... ok
+test mldsa::ctx_is_bound_and_length_checked ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+    0m00.06s real     0m00.19s user     0m00.01s system
+== parameter_sets ELF: 32-bit machine 40
+
+running 8 tests
+test mlkem_sets::names_are_distinct_and_spelled_as_in_fips_203 ... ok
+test mldsa_sets::names_are_distinct_and_spelled_as_in_fips_204 ... ok
+test mlkem_sets::parameter_sets_reject_each_others_public_keys ... ok
+test mlkem_sets::every_parameter_set_agrees_and_reports_true_lengths ... ok
+test mlkem_sets::implicit_rejection_holds_for_every_set ... ok
+test mldsa_sets::parameter_sets_reject_each_others_public_keys ... ok
+test mldsa_sets::every_parameter_set_round_trips_and_reports_true_lengths ... ok
+test mldsa_sets::deterministic_signing_is_available_and_stable_for_every_set ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+    0m00.12s real     0m00.20s user     0m00.02s system
+== JNI boundary tests
+    primaryCpuAbi=armeabi-v7a
+
+io.github.armaxlab.pqmobile.JniBoundaryTest:...............
+
+Time: 2.619
+
+OK (15 tests)

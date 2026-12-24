@@ -25,12 +25,12 @@ the API. CI regenerates it and fails on any drift.
 | Builds for `aarch64-apple-ios`, `aarch64-apple-ios-sim`, `x86_64-apple-ios` | CI |
 | Swift bindings cross the FFI boundary correctly | CI, **x86_64 iOS Simulator only** |
 | ACVP signature-verification vectors agree through the Swift bindings | CI, same simulator |
-| The `aarch64-apple-ios` device slice is ever **executed** | **no** — only compiled |
-| Runs on a physical iPhone | **not yet** |
+| The `aarch64-apple-ios` device slice runs on an iPhone | sample app, by hand: Apple A15, iOS 27.0.1, 24 December 2026 |
+| ACVP signature-verification vectors agree on that iPhone | same run, ML-DSA-65 |
+| The full Swift test suite on an iPhone | **not yet** |
 | Secure Enclave / biometric-gated keys | not supported; keys are in app memory |
 
-Do not describe this as tested on an iPhone until the sample app below has
-actually been run on one and the result recorded in `docs/REPORT.md`.
+The timings from that run are in [`docs/REPORT.md`](../docs/REPORT.md) §5.7.
 
 CI runs on an **Intel** macOS runner, because GitHub is currently unable to
 allocate arm64 macOS runners for this repository (see the comment on the `ios`

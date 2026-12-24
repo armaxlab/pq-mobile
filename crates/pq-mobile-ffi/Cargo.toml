@@ -1,13 +1,17 @@
 [package]
 name = "pq-mobile-ffi"
-version = "0.1.0"
+version = "1.0.0"
 description = "UniFFI surface for pq-mobile: one byte-oriented API, auto-generated Kotlin/Swift/Python bindings."
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 authors.workspace = true
-publish = false
+readme = "README.md"
+keywords = ["post-quantum", "ml-dsa", "ml-kem", "uniffi", "mobile"]
+categories = ["cryptography", "api-bindings"]
+# The generated bindings ship in the AAR and the Swift package.
+exclude = ["/bindings"]
 
 [lib]
 # `staticlib` is what the Apple XCFramework links; Android uses `cdylib`.
@@ -20,7 +24,7 @@ path = "src/bin/uniffi-bindgen.rs"
 required-features = ["cli"]
 
 [dependencies]
-pq-mobile-core = { path = "../pq-mobile-core", default-features = false }
+pq-mobile-core = { version = "1.0.0", path = "../pq-mobile-core", default-features = false }
 uniffi = { version = "0.29" }
 getrandom = "0.4"
 zeroize = "1.8"

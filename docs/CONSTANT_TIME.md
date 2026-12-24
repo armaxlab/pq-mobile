@@ -1,16 +1,98 @@
 # Constant-time testing
 
-> **Summary.** On a Snapdragon 680 phone, on both of its core types, ML-KEM-768
-> implicit rejection and encapsulation show no secret-dependent timing.
-> Decapsulation produced a small (10–60 ns, ≤ 0.04 %) apparently
-> **ciphertext-dependent** difference — but across three sessions that result
-> **does not reproduce**, and the evidence now points at the measurement rather
-> than at the implementation. See [Reproducibility](#reproducibility-18-december-2026).
-> ML-DSA-65 signing is variable-time by design (rejection sampling). None of
-> this proves constant-time behaviour: it is statistical evidence from one
-> device, wall-clock only, and it does not cover cache or power side channels.
+> **Summary.** ML-KEM decapsulation and encapsulation execute the same
+> instructions, touch the same memory addresses and perform no integer
+> division, whatever the secret, in every one of the 576 runs compared on a
+> Snapdragon 680 phone. That comparison is exact and repeatable; see
+> [Exact traces](#exact-traces-24-december-2026). It replaces wall-clock timing
+> as the evidence for decapsulation, because timing did not give a
+> reproducible answer on a phone in either direction
+> ([Reproducibility](#reproducibility-18-december-2026)). ML-DSA signing is
+> variable-time by design (rejection sampling). Power and EM leakage are not
+> covered by either method.
 
-## Method
+## Exact traces (24 December 2026)
+
+`crates/pq-mobile-trace` measures no time. It runs an operation one instruction
+at a time under `ptrace` and records what the constant-time programming model
+says an observer may learn:
+
+- the address of every instruction executed, which is all control flow;
+- the base and index register of every load, store and prefetch, which is every
+  memory address;
+- both operands of every integer division, whose latency depends on them (the
+  KyberSlash class of leak).
+
+Two runs that differ only in a secret must then give the same trace, element for
+element. There is no threshold and no noise, so the same binary gives the same
+answer in every session. Each input runs in a process forked from the same
+parent, so addresses compare directly.
+
+What varies, for each of ML-KEM-512, 768 and 1024, with four keys and 16 inputs
+per key:
+
+| case | stays fixed | varies |
+|---|---|---|
+| `decaps-ct` | key pair | ciphertext: valid ones, each hiding another `m`; valid ones with one bit flipped; random bytes; constant bytes. The last three take implicit rejection |
+| `decaps-key` | public key, ciphertext | secret vector `s` and rejection secret `z` |
+| `encaps-m` | public key | message `m`, the secret the shared key is derived from |
+
+The public key is held fixed on purpose. Expanding the public matrix rejects
+candidates depending on the public seed, so two public keys give two traces, and
+that reveals nothing secret. `decaps-key` therefore uses the FIPS 203 expanded
+key form, the only one in which the secret half can change by itself. A swapped
+secret no longer matches the public key, so all but the first input of that case
+take implicit rejection. The other two cases go through the pq-mobile API.
+
+| case | ML-KEM-512 | ML-KEM-768 | ML-KEM-1024 | different traces |
+|---|---:|---:|---:|---:|
+| `decaps-ct` | 354,447–354,809 | 584,722–593,256 | 912,452–912,598 | 0 of 192 |
+| `decaps-key` | 239,979–240,152 | 388,115–392,382 | 582,695–582,744 | 0 of 192 |
+| `encaps-m` | 183,297–183,462 | 306,875–311,154 | 475,446–475,495 | 0 of 192 |
+
+The columns give instructions per operation; the small spread is
+between public keys, never between secrets. No operation executed an integer division.
+
+The tool has to prove it can see. Four controls run with it:
+
+| control | what is planted after a decapsulation | result |
+|---|---|---|
+| `control-null` | nothing, the same input every time | identical traces |
+| `control-branch` | an early-exit loop over the shared secret | found, as control flow |
+| `control-lookup` | a table lookup indexed by the shared secret | found, as an address |
+| `control-divide` | a division of the shared secret by a constant | found, as division operands |
+
+The null control earned its place: it failed at first, because the phone's
+kernel occasionally runs two instructions in one step. The tool now computes the
+address every step must reach and repeats a run that misses it (the `repeated`
+column in the raw output).
+
+Raw output: [`results/trace-snapdragon-680-2026-12-24.txt`](results/trace-snapdragon-680-2026-12-24.txt).
+CI repeats a shorter run on an ARM server on every pull request.
+
+What this does **not** show:
+
+- Instructions other than division whose latency depends on their operands, such
+  as multiplication on some cores. The tool does not check for them.
+- Speculative execution, power and EM leakage.
+- Inputs that were not run. This is a test over many secrets, not a proof over
+  all of them.
+- Other machine code. This is the `arm64-v8a` release build of the pinned
+  `ml-kem` 0.3.7 inside the test program; `armeabi-v7a`, `x86_64` and other
+  compiler versions produce different code.
+
+Reproduce on a device, or run the same binary on any aarch64 Linux machine:
+
+```sh
+cargo ndk -t arm64-v8a build -p pq-mobile-trace --release
+adb push target/aarch64-linux-android/release/pq-mobile-trace /data/local/tmp/
+adb shell chmod 755 /data/local/tmp/pq-mobile-trace
+adb shell taskset 80 /data/local/tmp/pq-mobile-trace all 4   # inputs per case
+```
+
+Exit status is 1 if a trace depends on a secret and 2 if a control failed.
+
+## Timing method (dudect)
 
 `crates/pq-mobile-bench/src/bin/pq-mobile-ct.rs` implements the dudect method
 (Reparaz, Balasch, Verbauwhede, *Dude, is my code constant time?*, DATE 2017):
@@ -131,7 +213,9 @@ sessions of one version. 0.3.8 is faster on both cores (149.6 vs 156.0 µs big,
 
 What this does **not** show is that decapsulation is constant-time. It shows
 that whole-operation dudect on a non-isolated phone core did not produce a
-reproducible verdict here, in either direction.
+reproducible verdict here, in either direction. The
+[exact traces](#exact-traces-24-december-2026) taken later decide the question
+by another route.
 
 ## Reading
 
@@ -150,9 +234,9 @@ of `m`. It is recorded as borderline, not as clean.
 effect was 10–60 ns on a 137–252 µs operation. Two further sessions on
 2026-12-18 showed that neither the magnitude nor the affected test is stable,
 so the reading below is superseded by
-[Reproducibility](#reproducibility-18-december-2026). **Decapsulation is still
-not claimed to be constant-time** — nothing here establishes that it is; what
-changed is that nothing here establishes that it is not, either.
+[Reproducibility](#reproducibility-18-december-2026). Timing alone
+establishes neither that decapsulation is constant-time nor that it is not; the
+[exact traces](#exact-traces-24-december-2026) are the evidence for it.
 
 Two statements from the 2026-12-15 session are **withdrawn**: that the sign of
 the effect differs between the cores (on 2026-12-18 every effect on the main
@@ -175,7 +259,8 @@ large positive control.
 
 ## Not covered
 
-- Cache-timing and power/EM side channels; only wall-clock timing is measured.
+- Power and EM side channels. Cache timing is covered for ML-KEM as far as it
+  follows from which addresses are touched.
 - Other cores and SoCs. Results from one Snapdragon 680 do not carry over to
   other microarchitectures.
 - The JNI path. These tests time the Rust core as a native binary.

@@ -51,6 +51,11 @@ jobs:
       - name: Tests (core, std)
         run: cargo test -p pq-mobile-core --no-default-features --features std
 
+      # Builds both from the files that would be uploaded, so a missing file or
+      # version shows up here and not at release time.
+      - name: Crates can be published
+        run: cargo package -p pq-mobile-core -p pq-mobile-ffi
+
       # Each parameter set is meant to be individually droppable, which is only
       # true for as long as something builds the trimmed configurations. The
       # umbrella features are covered by the steps above; these are the ones a
@@ -116,6 +121,21 @@ jobs:
 
       - name: Documentation builds without warnings
         run: cargo doc --no-deps --workspace --features mldsa,mlkem
+
+  constant-time:
+    name: Constant-time trace of ML-KEM (aarch64)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+
+      # Static musl, because the glibc on this runner may pick a memcpy built
+      # from SVE instructions, which the tool refuses to trace.
+      - name: Compare instruction and address traces across secrets
+        run: cargo run --release -p pq-mobile-trace --target aarch64-unknown-linux-musl -- all 4
 
   no-std:
     name: no_std on bare metal
@@ -313,8 +333,8 @@ jobs:
 
       # An unsigned .ipa so the library can be exercised on a real iPhone
       # without a Mac: the artifact is re-signed on the developer's machine
-      # with a free Apple ID and sideloaded over USB. Until that has actually
-      # been run on hardware, the docs must keep saying "simulator only".
+      # with a free Apple ID and sideloaded over USB. What has run on hardware
+      # this way is recorded in apple/README.md.
       - name: Build the sample app as an unsigned .ipa
         run: |
           brew install xcodegen

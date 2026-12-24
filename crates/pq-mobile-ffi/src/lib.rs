@@ -86,18 +86,20 @@ impl CryptoRng for OsRng {
 }
 
 /// Errors surfaced across the FFI boundary.
+///
+/// A later minor release may add a case, so give every `when` or `switch` over
+/// this type a default branch.
 #[derive(Debug, uniffi::Error)]
+#[non_exhaustive]
 pub enum PqError {
     /// An input had the wrong length for the scheme.
     BadLength,
     /// A context string exceeded the scheme's maximum length (255 bytes for FIPS 204).
     ContextTooLong,
-    /// A key was malformed.
+    /// A public key was malformed.
     InvalidKey,
     /// A signature was malformed.
     BadSignature,
-    /// A ciphertext was malformed.
-    BadCiphertext,
     /// Signing failed.
     SigningFailed,
     /// The OS randomness source failed.
@@ -113,7 +115,6 @@ impl core::fmt::Display for PqError {
             PqError::ContextTooLong => "context too long",
             PqError::InvalidKey => "invalid key",
             PqError::BadSignature => "malformed signature",
-            PqError::BadCiphertext => "malformed ciphertext",
             PqError::SigningFailed => "signing failed",
             PqError::Rng => "randomness source failed",
             PqError::Other => "cryptographic operation failed",
@@ -129,9 +130,8 @@ impl From<CoreError> for PqError {
         match e {
             CoreError::BadLength { .. } => PqError::BadLength,
             CoreError::ContextTooLong { .. } => PqError::ContextTooLong,
-            CoreError::InvalidPublicKey | CoreError::InvalidSecretKey => PqError::InvalidKey,
+            CoreError::InvalidPublicKey => PqError::InvalidKey,
             CoreError::MalformedSignature | CoreError::VerificationFailed => PqError::BadSignature,
-            CoreError::MalformedCiphertext => PqError::BadCiphertext,
             CoreError::SigningFailed => PqError::SigningFailed,
             CoreError::Rng => PqError::Rng,
             _ => PqError::Other,
@@ -452,10 +452,8 @@ mod tests {
                 "context too long",
             ),
             (CoreError::InvalidPublicKey, "invalid key"),
-            (CoreError::InvalidSecretKey, "invalid key"),
             (CoreError::MalformedSignature, "malformed signature"),
             (CoreError::VerificationFailed, "malformed signature"),
-            (CoreError::MalformedCiphertext, "malformed ciphertext"),
             (CoreError::SigningFailed, "signing failed"),
             (CoreError::Rng, "randomness source failed"),
         ];
