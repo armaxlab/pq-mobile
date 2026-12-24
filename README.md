@@ -14,22 +14,22 @@ sign and verify with NIST post-quantum schemes.
 > seeds as the secret-key form). A UniFFI
 > surface (`pq-mobile-ffi`) generates Kotlin bindings, and the library
 > cross-compiles to Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`). Conformance
-> is checked by an in-tree KAT harness (LAMPS key-gen plus NIST ACVP key-gen and
-> ML-DSA signature-verification vectors, replayed for **all six parameter
-> sets**) on top of the upstream crates' own KATs.
+> is checked by an in-tree KAT harness (LAMPS key generation plus NIST ACVP
+> vectors for every operation, replayed for **all six parameter sets**) on top
+> of the upstream crates' own KATs.
 > Swift bindings and an XCFramework for Apple platforms are built and tested on
 > an iOS Simulator, and a sample app has run on an iPhone.
 > SLH-DSA, signature compression, Flutter bindings, and the full device
 > benchmark matrix come later.
 
-> **Status: pre-release.** All six parameter sets are checked against NIST ACVP
-> key-generation vectors, and ML-DSA against the signature-verification vectors
-> too. The bindings are tested on Android and iOS. Ready for
-> prototypes, conformance checks and measurements on real phones.
+> **Status: 1.0, stable API.** All six parameter sets reproduce the NIST ACVP
+> vectors for key generation, signing, verification, encapsulation and
+> decapsulation, byte for byte. On an ARM phone, ML-KEM ran the same
+> instructions for every secret tried. The bindings are tested on Android and iOS.
 >
-> There has been no independent security audit yet, so please don't use it to
-> protect real funds. [`SECURITY.md`](SECURITY.md) lists what has been tested and
-> what is still open.
+> Like the RustCrypto crates it builds on, pq-mobile has not had an independent
+> security audit. [`SECURITY.md`](SECURITY.md) lists what has been tested and what
+> has not.
 
 A technical report — design decisions and their rationale, conformance testing,
 measured benchmarks, limitations and the open design questions — is in
@@ -158,9 +158,9 @@ cd android
 ./gradlew :pq-mobile:connectedDebugAndroidTest  # JNI tests, needs a device/emulator
 ```
 
-The `v0.1.0` pre-release on GitHub carries this Maven layout (AAR, POM,
-sources) as `io.github.armaxlab:pq-mobile-android:0.1.0`; it is not on Maven
-Central. Unzip it into a local directory and add that directory as a Maven
+Each GitHub release carries this Maven layout (AAR, POM, sources) as
+`io.github.armaxlab:pq-mobile-android` in that release's version; it is not on
+Maven Central. Unzip it into a local directory and add that directory as a Maven
 repository, or build it yourself as above (or with `publishToMavenLocal`).
 Then:
 
@@ -184,6 +184,19 @@ costs about 0.4 ms, so check input lengths before calling in hot paths.
 `mldsa65Verify` returns `false` for a well-formed signature that does not
 verify and throws `PqException` only for malformed input, so check the result,
 not only for exceptions. `android/sample` is a complete minimal consumer.
+
+## Stability
+
+From 1.0 on, pq-mobile follows semantic versioning:
+
+- **Frozen until 2.0:** the names, arguments and results of the ML-DSA and ML-KEM
+  functions in Rust, Kotlin and Swift, the feature names, and the byte formats of
+  keys, signatures and ciphertexts. A key stored by 1.0 keeps working.
+- **A minor release may add** schemes, functions and error cases, and raise the
+  minimum Rust version. Give every `when` or `switch` over the error type a default
+  branch.
+- **Not covered:** `pq-mobile-solana`, `pq-mobile-solana-ffi` and the demo apps, which
+  follow a proposal that can still change; and the bench and trace tools.
 
 ## Design invariants
 

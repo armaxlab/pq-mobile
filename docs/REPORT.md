@@ -1,12 +1,10 @@
 # pq-mobile — Technical Report
 
-> **Status: pre-release. Not ready to protect anything of value.** The code
-> works and the numbers below are measured, but the implementations are not
-> independently audited, constant-time behaviour is tested but not proven
-> (`docs/CONSTANT_TIME.md`), and two design choices are still open (§3, §6) so
-> the API may change. `v0.1.0` is a GitHub pre-release only: the crates are
-> `publish = false` and the AAR is not on Maven Central. See `SECURITY.md`
-> before using any of it.
+> **Status: 1.0, stable API.** The numbers below are measured and the output is
+> checked against NIST vectors (§4). The implementations are not independently
+> audited, and constant-time behaviour is tested but not proven
+> (`docs/CONSTANT_TIME.md`). `SECURITY.md` lists what has been tested and what has
+> not.
 
 ## 1. Summary
 
@@ -17,8 +15,8 @@ home-grown: the core wraps the vetted RustCrypto implementations behind a single
 to mobile platforms over a UniFFI boundary (Kotlin and Swift today; Flutter
 planned).
 
-The library implements **ML-DSA-65** (FIPS 204) and **ML-KEM-768** (FIPS 203),
-passes key-generation and signature-verification known-answer tests, and
+The library implements every parameter set of **ML-DSA** (FIPS 204) and
+**ML-KEM** (FIPS 203), reproduces the NIST ACVP vectors for each operation, and
 cross-compiles to the three common Android ABIs.
 
 The **Rust core** has been benchmarked on a real mid-low-range Android phone,
@@ -51,13 +49,13 @@ Its intended value is in the gaps the platform APIs leave:
 - **Cross-platform / cross-chain portability** behind one small API.
 
 Whether this gap is large enough to justify a library is one of the questions we
-are putting to the community before committing further (§6).
+are putting to the community (§6).
 
 ## 3. Design decisions (and their rationale)
 
 | Decision | Rationale | Status |
 |---|---|---|
-| Wrap RustCrypto `ml-dsa` / `ml-kem` rather than write crypto | Pure-Rust, `no_std`, carries upstream ACVP KATs; avoids home-grown primitives | **Under review** — formally verified stacks (libcrux / HACL\*) are the main alternative (§6-Q1) |
+| Wrap RustCrypto `ml-dsa` / `ml-kem` rather than write crypto | Pure-Rust, `no_std`, carries upstream ACVP KATs; avoids home-grown primitives | Adopted — formally verified stacks (libcrux / HACL\*) are the main alternative (§6-Q1). No backend type is in the public API, so changing it would not break callers |
 | Secret keys stored in **seed form** (32 B ML-DSA, 64 B d‖z ML-KEM), expanded on use | Smallest at-rest footprint; matches the FIPS key-generation definition | Adopted |
 | **Hedged** ML-DSA signing by default (FIPS 204's own default); deterministic only through a separately named method | A phone is a device an attacker can hold, and deterministic lattice signing is the mode fault-injection attacks target. Hedging adds nothing to signature size and is invisible to a verifier. Protocols that genuinely need reproducible bytes keep them by asking explicitly | Adopted — the mode is never implicit; §6-Q2 is what we would still like reviewed |
 | **UniFFI** FFI, one byte-oriented API | Generates Kotlin/Swift/Python bindings from one Rust surface; low maintenance | Adopted |
@@ -270,9 +268,8 @@ nominal. Raw output: [`docs/results/`](results/timing-apple-a15-2026-12-24.txt).
 ## 6. Security considerations, limitations, open questions
 
 Two kinds of limitation are listed here and should not be read as one. Some
-are **properties of the design** that a mature release will still have; others
-are **evidence not yet gathered**, and `SECURITY.md` records the conditions
-under which each is considered closed.
+are **properties of the design**; others are places where **testing has been
+narrow** so far.
 
 **Inherited ceiling (will not change while this wraps RustCrypto):**
 
@@ -285,7 +282,7 @@ under which each is considered closed.
   review instead, on the terms in `SECURITY.md`. Moving this ceiling means
   either an audit of the upstream crates or a formally verified stack (Q1).
 
-**Properties of the design (a 1.0 release will still have these):**
+**Properties of the design:**
 
 - **Secret keys are not wiped once they leave the library.** The core zeroizes
   its own stack copies of seed material, shared secrets, and pre-drawn
@@ -300,7 +297,7 @@ under which each is considered closed.
 - No scheme outside ML-DSA and ML-KEM is offered yet. Every parameter set of
   those two is available and individually selectable at build time (§5.4).
 
-**Evidence not yet gathered (expected to close):**
+**Where testing has been narrow:**
 - **Constant-time behaviour is tested, not proven.** Whole-operation `dudect`
   (`pq-mobile-ct`) gave no reproducible verdict on ML-KEM decapsulation: over
   three sessions on the Snapdragon 680 its controls stayed clean while the result
@@ -351,16 +348,16 @@ under which each is considered closed.
 5. What is current best practice for validating constant-time behaviour across
    diverse ARM cores?
 
-These questions are being raised before the design is locked in. This report
-will be updated to reflect the outcome.
+None of the answers would change the 1.0 API: a new backend sits behind it, and
+the hedged default and the named deterministic mode stay. This report will be
+updated to reflect the outcome.
 
 ## 7. Roadmap (abridged)
 
-Phase 1 — ML-DSA-65 + ML-KEM-768 core, KAT harness, Android FFI, real-device
-numbers — is **done**. Next: SLH-DSA; signature compression (half-aggregation,
-Merkle Tree Ladder Mode); battery/thermal-aware scheduling; an Apple
-device run and Flutter
-bindings; sample applications; a multi-device benchmark matrix.
+Phase 1 — ML-DSA and ML-KEM core, KAT harness, Android and Apple bindings, numbers
+from real devices — is **done** and released as 1.0. Next: SLH-DSA; signature
+compression (half-aggregation, Merkle Tree Ladder Mode); battery/thermal-aware
+scheduling; Flutter bindings; a multi-device benchmark matrix.
 
 ## 8. License
 

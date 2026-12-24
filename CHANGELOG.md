@@ -6,7 +6,24 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-25
+
+The ML-DSA and ML-KEM API is stable from this version on; see "Stability" in
+`README.md`. The Solana crates are not covered and stay at 0.1. There has been no
+independent audit; `SECURITY.md` lists what has been tested.
+
+### Breaking
+- **Three error cases that could never occur are gone:** `Error::InvalidSecretKey`,
+  `Error::MalformedCiphertext` and `PqError::BadCiphertext` (`PqException` in Kotlin).
+  A secret key or ciphertext of the wrong length has always been `BadLength`.
+- **The modules of `pq-mobile-core` are private.** Every item keeps its name at the
+  crate root, so `pq_mobile_core::mldsa::MlDsa65Scheme` becomes
+  `pq_mobile_core::MlDsa65Scheme`.
+
 ### Added
+- **`pq-mobile-core` and `pq-mobile-ffi` are ready for crates.io**, with their own
+  READMEs. `tests/public_api.rs` pins every public name, signature and length, and
+  `PqError` is `non_exhaustive`.
 - **`pq-mobile-trace`, an exact constant-time check.** It single-steps an operation
   on aarch64 and compares executed instructions, memory addresses and division
   operands across secret inputs. ML-KEM decapsulation and encapsulation give
@@ -96,16 +113,15 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A release workflow** (`.github/workflows/release.yml`). Pushing a `v*` tag
   now builds the published artifacts itself, after checking that the tag, the
-  three `crates/*/Cargo.toml` versions and `android/gradle.properties` all agree
+  released crates, `android/gradle.properties` and the sample app all agree
   and that the format, lint and known-answer gates pass **on the tagged tree**,
   which a tag pointing at an untested commit would otherwise skip. Neither
   mobile artifact is packaged before the tests that cross its own FFI boundary
   have run against it: the instrumented JNI tests on an emulator for the AAR,
   the Swift tests on a simulator for the XCFramework. It attaches
   the AAR, the Maven layout, the Apple XCFramework, the unsigned sample `.ipa`,
-  `SHA256SUMS` and a build-provenance attestation, takes its notes from the
-  changelog section for that version, and marks the release a pre-release while
-  `SECURITY.md` still lists open de-escalation rows. `workflow_dispatch` runs
+  `SHA256SUMS` and a build-provenance attestation, and takes its notes from the
+  changelog section for that version. `workflow_dispatch` runs
   everything except the publishing step, so the workflow can be exercised
   without cutting a release. `v0.1.0` was assembled by hand.
 
@@ -113,51 +129,30 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `docs/REPORT.md` §5.4 now records the **measured** binary cost of each
   parameter set combination, against a baseline rebuilt from the previous
   commit on the same machine with the same toolchain.
-- **The ML-KEM decapsulation timing result is withdrawn.** Two sessions on
-  2026-12-18 show that the apparent ciphertext-dependent difference does not
-  reproduce: the null tests stay clean and the positive control fires, but
-  every comparison built from a fixed, repeated input crosses the threshold in
-  one session and not the next, with byte-identical inputs. `SECURITY.md`,
-  `README.md`, `docs/REPORT.md` and `docs/CONSTANT_TIME.md` now say that
-  decapsulation is undecided rather than suspect, and the claim that the
-  effect's sign differs between core types is withdrawn. Measured against
-  `ml-kem` 0.3.7 and 0.3.8; neither is implicated.
+- **The ML-KEM decapsulation timing result of 0.1.0 is withdrawn.** Two more sessions
+  did not reproduce the apparent ciphertext-dependent difference, for `ml-kem` 0.3.7
+  or 0.3.8. `docs/CONSTANT_TIME.md` has the data; `pq-mobile-trace` replaces it.
 - `SECURITY.md` gains an **External review** section. The audit status is
   unchanged and still stated plainly; what is new is that the project says it
   is independent and unfunded, that no commercial audit is planned, and on what
   terms it asks for outside review instead. `README.md`, `docs/REPORT.md` and
   `docs/SECURITY_REVIEW.md` point at it rather than implying an audit is
   pending.
-- `SECURITY.md` gains **What it is suitable for today**, which scopes the
-  warning instead of leaving it blanket: a comparison implementation for
-  conformance checking against another ML-DSA / ML-KEM implementation,
-  measuring what post-quantum cryptography costs on real phones, and
-  experiments. It also records the two limits of that first use — the authority
-  in such a check belongs to the NIST ACVP vectors, not to this library, and
-  this library's vector coverage is key generation and signature verification
-  only.
-- The pre-release warning is now **falsifiable**. `SECURITY.md` gains a **When
-  this warning changes** section: a five-row table of the evidence gaps that
-  stand between "do not use this" and the weaker statement the upstream crates
-  make, each with the condition that closes it. None of them needs funding.
-- Limitations are split into **properties of the design** and **evidence not
-  yet gathered**, in both `SECURITY.md` and `docs/REPORT.md`. Secret keys not
+- **The warning not to use this library is lifted.** `SECURITY.md` records the five
+  conditions it depended on and how each was met, and replaces the warning with what
+  the evidence covers and what it does not.
+- Limitations are split into **properties of the design** and **places where testing
+  has been narrow**, in both `SECURITY.md` and `docs/REPORT.md`. Secret keys not
   being wiped after they leave the library, and keys living in application
   memory rather than secure hardware, are now stated as permanent consequences
-  of a byte-oriented FFI surface — a 1.0 release will say the same thing — and
-  no longer sit in a list that reads as pending work.
+  of a byte-oriented FFI surface and no longer read as pending work.
 - The audit clause is now explained as an **inherited ceiling**: both wrapped
   crates state that they have never been independently audited, and a wrapper
   cannot promise more assurance than what it wraps. Quoted where it is claimed.
-- Missing message-level ACVP sigGen / encapDecap coverage is recorded as a
-  limitation in its own right rather than only in the technical report.
-- `SECURITY.md` no longer claims there is no iOS build; it now describes the
-  Apple boundary as simulator-only on an x86_64 simulator, with the
-  `aarch64-apple-ios` slice compiled but never executed.
 
 ### Notes
-- Apple support is **simulator-verified only**. Nothing here has run on a
-  physical iPhone yet, and keys are in app memory, not the Secure Enclave.
+- On Apple platforms the full Swift suite runs on an x86_64 simulator; on an iPhone
+  only the sample app has run. Keys are in app memory, not the Secure Enclave.
 - `Package.swift` resolves only after `apple/scripts/build-xcframework.sh` has
   produced the binary target, because that framework is a build output and is
   not committed — the same rule the Android `.so` files follow.
@@ -269,5 +264,6 @@ First pre-release. Not audited; see `SECURITY.md` before using it.
 - `no_std` is verified by building for `thumbv7em-none-eabihf`, both bare and
   with both schemes enabled.
 
-[Unreleased]: https://github.com/armaxlab/pq-mobile/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/armaxlab/pq-mobile/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/armaxlab/pq-mobile/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/armaxlab/pq-mobile/releases/tag/v0.1.0

@@ -2,100 +2,79 @@
 
 ## Status of this library
 
-**Do not use pq-mobile to protect anything of value yet.** It is pre-release
-software: `v0.1.0` is a GitHub pre-release only, the crates are
-`publish = false` (not on crates.io), and the API can still change. Two properties a cryptographic library is normally
-expected to have are **not** established here:
+pq-mobile 1.0 has a stable API. Every operation of every parameter set it offers
+reproduces the NIST ACVP vectors, and on `arm64-v8a` ML-KEM ran the same instructions
+for every secret tried. What that does and does not establish:
 
-- **The implementations are not independently audited.** The core wraps the
-  RustCrypto [`ml-dsa`] and [`ml-kem`] crates. Those carry NIST ACVP
-  known-answer vectors upstream, which is evidence of *functional* correctness,
-  not of resistance to side-channel or fault attacks. Neither they nor this
-  wrapper have had a third-party security review. Both upstream crates say so
-  themselves, in those words: *"The implementation contained in this crate has
-  never been independently audited! USE AT YOUR OWN RISK!"* A wrapper cannot
-  promise more assurance than what it wraps, so this is a ceiling pq-mobile
-  inherits rather than a gap it can close on its own. An internal review of
-  this repository's code and dependencies is in
-  [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md); it is not a substitute.
-  See [External review](#external-review) for how this project handles that.
+- **The output is checked against NIST, byte for byte.** ACVP vectors for key
+  generation, signing in both modes, verification, encapsulation, decapsulation and
+  key checks are replayed for all six parameter sets through the public API. That is
+  evidence of functional correctness, not of resistance to side-channel or fault
+  attacks, and it is not a CAVP or CMVP certificate.
 - **Constant-time behaviour is tested, not proven.** ML-KEM decapsulation and
-  encapsulation execute the same instructions on the same memory addresses
-  whatever the secret, compared exactly over 576 runs of the `arm64-v8a` build on a
-  Snapdragon 680. ML-DSA signing is variable-time by design (rejection
-  sampling). Power and EM side channels are untested. See
-  [`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md).
+  encapsulation execute the same instructions on the same memory addresses whatever
+  the secret, compared exactly over 576 runs of the `arm64-v8a` build on a Snapdragon
+  680. ML-DSA signing is variable-time by design (rejection sampling). Power and EM
+  side channels are untested. See [`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md).
+- **The implementations are not independently audited.** The core wraps the
+  RustCrypto [`ml-dsa`] and [`ml-kem`] crates. Neither they nor this wrapper have had
+  a third-party security review, and both upstream crates say so themselves: *"The
+  implementation contained in this crate has never been independently audited! USE AT
+  YOUR OWN RISK!"* A wrapper cannot promise more assurance than what it wraps. An
+  internal review of this repository's code and dependencies is in
+  [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md); it is not a substitute. See
+  [External review](#external-review) for how this project handles that.
 
 [`ml-dsa`]: https://crates.io/crates/ml-dsa
 [`ml-kem`]: https://crates.io/crates/ml-kem
 
-## What it is suitable for today
+## Choosing whether it fits
 
-The warning above says what not to do with this library. It is worth being as
-specific about the other side, because "pre-release" is not the same as
-"useless", and a scope is more honest than a blanket refusal.
+Whether this evidence is enough depends on what you protect, and that decision is
+yours. Three things that help:
 
-Reasonable today, because none of it puts anything at risk:
+- **Combine it with a classical algorithm** where the protocol allows it: ML-KEM next
+  to X25519, ML-DSA next to Ed25519, so that an attacker has to break both. This is
+  common practice for post-quantum deployments and does not depend on this library
+  being right.
+- **Look elsewhere if you need a certificate.** A policy that asks for an audited or
+  FIPS 140 validated module is not met here.
+- **Handle the keys yourself.** They live in your application's memory and are yours to
+  clear; see [Permanent properties of the design](#permanent-properties-of-the-design).
 
-- **A comparison implementation for conformance checking.** Checking one
-  ML-DSA-65 or ML-KEM-768 implementation against another is exactly the case
-  where an unaudited library is still useful: what the check relies on is that
-  this is a *different* implementation, not that it is a trusted one. A
-  disagreement is a signal to investigate, not a loss. Two limits matter. The
-  authority in such a check belongs to the NIST ACVP vectors rather than to
-  this library, so a discrepancy should be stated against the vectors. And
-  the vectors cover the interfaces this library offers, not pre-hash or
-  external-mu signing.
-- **Measuring what post-quantum cryptography costs on real phones.** The
-  benchmark harness and the published figures exist for this, and the numbers
-  are reproducible from the repository.
-- **Experiments, prototypes and learning**, including integration work meant
-  to be redone before anything ships.
+The experimental Solana crates (`pq-mobile-solana`, `pq-mobile-solana-ffi`) are not part
+of 1.0. They follow SIMD-0759, which is not active on mainnet and may still change, so
+they are for test networks.
 
-Not reasonable today: anything that would lose value, privacy or access if the
-library turned out to be wrong. That is the sentence at the top of this file,
-and it stands until the table below is cleared.
+## What had to happen before 1.0
 
-## When this warning changes
+Earlier versions of this file opened with a warning not to use the library for
+anything of value, and listed five conditions for removing it. This is how each was
+closed, all on 24 December 2026:
 
-A warning no one can ever lift is not a warning, it is decoration. So the
-conditions are written down, and they are checkable by anyone.
-
-**What will not change.** The audit clause stays as long as this library wraps
-the RustCrypto crates, because of the ceiling described above. It would move
-only if those crates are independently audited, or if pq-mobile adopts a
-formally verified stack such as libcrux or HACL\* — the trade-off is open
-question 1 in [`docs/REPORT.md`](docs/REPORT.md) §6. Neither is promised here.
-
-**What "do not use this" becomes.** The realistic target is not silence; it is
-the same thing the upstream crates say: unaudited, use at your own risk. Five
-things stood between here and there when this list was written, and none of them
-needs money. This one is still open:
-
-| Gap | Closed when |
-|---|---|
-| The API can still change | the API is frozen for 1.0 and the crates are published |
-
-Closed so far:
-
-- **A reproducible verdict on ML-KEM decapsulation** (24 December 2026). Timing it
-  on a phone gave a different answer in every session. Comparing its exact
-  instruction and address trace does not, and finds no dependence on the secret
-  ([method and limits](docs/CONSTANT_TIME.md#exact-traces-24-december-2026)).
-- **Conformance of signing and encapsulation** (24 December 2026). ACVP `sigGen`,
-  deterministic and hedged, and `encapDecap` are replayed for every parameter set
-  through the public API, byte for byte.
-- **`armeabi-v7a` on hardware** (24 December 2026). The core tests, with the NIST
-  vectors, and the JNI boundary tests pass in 32-bit mode on a Snapdragon 680
+- **Conformance of signing and encapsulation.** ACVP `sigGen`, deterministic and
+  hedged, and `encapDecap` are replayed for every parameter set through the public API,
+  byte for byte.
+- **`armeabi-v7a` on hardware.** The core tests, with the NIST vectors, and the JNI
+  boundary tests pass in 32-bit mode on a Snapdragon 680
   ([raw output](docs/results/armeabi-v7a-snapdragon-680-2026-12-24.txt)). That
   processor is 64-bit; a phone with a 32-bit-only one has not been tried.
-- **Apple ARM64 code on hardware** (24 December 2026). The sample app passes its
-  self-check and the ACVP sigVer vectors for ML-DSA-65 on an Apple A15 with iOS
-  27.0.1 ([timings](docs/results/timing-apple-a15-2026-12-24.txt)).
+- **Apple ARM64 code on hardware.** The sample app passes its self-check and the ACVP
+  sigVer vectors for ML-DSA-65 on an Apple A15 with iOS 27.0.1
+  ([timings](docs/results/timing-apple-a15-2026-12-24.txt)).
+- **A reproducible verdict on ML-KEM decapsulation.** Timing it on a phone gave a
+  different answer in every session. Comparing its exact instruction and address trace
+  does not, and finds no dependence on the secret
+  ([method and limits](docs/CONSTANT_TIME.md#exact-traces-24-december-2026)).
+- **A frozen API.** The Rust surface is pinned by `tests/public_api.rs` and the Kotlin
+  and Swift surfaces by the committed bindings, which CI compares on every change. The
+  condition also asked for the crates to be published; that can only follow the release
+  this text belongs to.
 
-Until every row is closed, the sentence at the top of this file stands. When
-they are closed, it is replaced rather than deleted, and the specific claims
-above move into the record instead of disappearing from it.
+The missing audit was never on that list, because this project cannot close it. It
+would change if the RustCrypto crates are independently audited, or if pq-mobile
+adopts a formally verified stack such as libcrux or HACL\*. Neither is promised; the
+trade-off is open question 1 in [`docs/REPORT.md`](docs/REPORT.md) §6.
 
 ## External review
 
@@ -104,8 +83,8 @@ commercial audit, and saying one is planned would be a promise this project
 cannot keep. What it can do is keep the claims honest and make review cheap for
 anyone willing to do it:
 
-- The wrapper is small and open to inspection: 584 lines in the core, 343 in the
-  FFI layer, `#![forbid(unsafe_code)]` in both, 117 packages pinned in
+- The wrapper is small and open to inspection: about 470 lines of code each in the
+  core and the FFI layer, `#![forbid(unsafe_code)]` in both, and 117 packages pinned in
   `Cargo.lock`. The KAT harness and its vectors are tracked in the repository,
   and the two constant-time harnesses ship with their raw output in
   [`docs/CONSTANT_TIME.md`](docs/CONSTANT_TIME.md), including the timing results
@@ -118,8 +97,7 @@ anyone willing to do it:
   useful as a bug, and §6 of that report lists the questions still open.
 - Reviewers are credited in `CHANGELOG.md` unless they ask not to be.
 
-Until such a review exists the statement above stands as written: the
-implementations are unaudited, and this documentation will keep saying so.
+Until such a review exists, this file will keep saying that there has not been one.
 
 ## Reporting a vulnerability
 
@@ -134,10 +112,10 @@ or commit, target platform, and a test case if you have one. If the finding is
 in one of the wrapped upstream crates rather than in this wrapper, say so — it
 will need to go to the RustCrypto maintainers as well, and we will coordinate.
 
-We will acknowledge a report and say whether we can reproduce it. Because this
-is a pre-release project maintained by one person, please do not expect a
-same-day response. If you plan to disclose publicly, tell us your intended
-date and we will work to it rather than ask you to wait indefinitely.
+We will acknowledge a report and say whether we can reproduce it. This project is
+maintained by one person, so please do not expect a same-day response. If you plan
+to disclose publicly, tell us your intended date and we will work to it rather than
+ask you to wait indefinitely.
 
 ## What is in scope
 
@@ -150,15 +128,13 @@ date and we will work to it rather than ask you to wait indefinitely.
 ## Known limitations you do not need to report
 
 These are already understood and recorded; a report is welcome if you can show
-the impact is worse than described, but the facts below are not news. They are
-split deliberately: the first group describes how this library is built and
-will not change with maturity, the second describes evidence that is missing
-today and is expected to arrive.
+the impact is worse than described, but the facts below are not news. The first
+group describes how this library is built and will not change with maturity, the
+second where testing so far has been narrow.
 
 ### Permanent properties of the design
 
-Not pre-release debt. These follow from the architecture, and a 1.0 release
-will state them in exactly the same words.
+These follow from the architecture.
 
 - **Secret keys are not wiped by this library once they leave it.** Keys are
   returned as plain `Vec<u8>` in seed form (32 B for ML-DSA-65, 64 B for
@@ -187,10 +163,7 @@ will state them in exactly the same words.
   more exposed to fault-injection attacks and is offered only for protocols
   that require reproducible signature bytes.
 
-### Evidence that is missing today
-
-These are the rows of the table in [When this warning
-changes](#when-this-warning-changes). They are expected to close.
+### Where testing has been narrow
 
 - **The FFI boundary is tested on one phone and an emulator.** The Android AAR
   (`android/`) is exercised end to end by instrumented tests that load the
